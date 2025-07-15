@@ -1,0 +1,90 @@
+<div class="career-summary">
+    <h2 class="summary-title">Career Comparison Summary</h2>
+    
+    <div class="summary-stats">
+        <div class="actor-summary <%= 'winner' if career_summary[:overall_winner] == :actor1 %>">
+            <h3><%= career_summary[:actor1][:name] %></h3>
+            <div class="stat-row">
+                <span class="stat-label">Average Score:</span>
+                <span class="stat-value">
+                    <% if career_summary[:actor1][:average_score] > 0 %>
+                        <span class="material-icons score-star">star</span>
+                        <%= career_summary[:actor1][:average_score] %>/10
+                    <% else %>
+                        No ratings
+                    <% end %>
+                </span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Total Movies:</span>
+                <span class="stat-value"><%= career_summary[:actor1][:total_movies] %></span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Rated Movies:</span>
+                <span class="stat-value"><%= career_summary[:actor1][:rated_movies] %></span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Years Won:</span>
+                <span class="stat-value"><%= career_summary[:actor1][:years_won] %></span>
+            </div>
+        </div>
+        
+        <div class="vs-indicator">
+            <span class="vs-text">VS</span>
+        </div>
+        
+        <div class="actor-summary <%= 'winner' if career_summary[:overall_winner] == :actor2 %>">
+            <h3><%= career_summary[:actor2][:name] %></h3>
+            <div class="stat-row">
+                <span class="stat-label">Average Score:</span>
+                <span class="stat-value">
+                    <% if career_summary[:actor2][:average_score] > 0 %>
+                        <span class="material-icons score-star">star</span>
+                        <%= career_summary[:actor2][:average_score] %>/10
+                    <% else %>
+                        No ratings
+                    <% end %>
+                </span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Total Movies:</span>
+                <span class="stat-value"><%= career_summary[:actor2][:total_movies] %></span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Rated Movies:</span>
+                <span class="stat-value"><%= career_summary[:actor2][:rated_movies] %></span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">Years Won:</span>
+                <span class="stat-value"><%= career_summary[:actor2][:years_won] %></span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="summary-footer">
+        <% if career_summary[:overall_winner] == :tie %>
+            <div class="overall-winner tie">
+                <span class="material-icons">handshake</span>
+                <span>It's a tie! Both actors have an average score of <%= career_summary[:actor1][:average_score] %></span>
+            </div>
+        <% elsif career_summary[:overall_winner] == :actor1 %>
+            <div class="overall-winner">
+                <span class="material-icons">emoji_events</span>
+                <span><%= career_summary[:actor1][:name] %> wins with a higher average score!</span>
+            </div>
+        <% else %>
+            <div class="overall-winner">
+                <span class="material-icons">emoji_events</span>
+                <span><%= career_summary[:actor2][:name] %> wins with a higher average score!</span>
+            </div>
+        <% end %>
+        
+        <div class="summary-details">
+            <span>Shared Movies: <%= career_summary[:shared_movies_count] %></span>
+            <span class="separator">•</span>
+            <span>Years Compared: <%= career_summary[:years_with_winners] %></span>
+            <span class="separator">•</span>
+            <span>Tied Years: <%= career_summary[:ties] %></span>
+        </div>
+    </div>
+</div>

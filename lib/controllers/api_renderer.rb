@@ -256,6 +256,11 @@ module ApiRenderer
     shared_by_year = convert_shared_movies_by_year_to_hashes(data.timeline_data[:shared_movies_by_year])
     app.instance_variable_set(:@shared_movies_by_year, shared_by_year)
 
+    # Add year scores and winners
+    app.instance_variable_set(:@year_scores, data.timeline_data[:year_scores])
+    app.instance_variable_set(:@year_winners, data.timeline_data[:year_winners])
+    app.instance_variable_set(:@career_summary, data.timeline_data[:career_summary])
+
     app.instance_variable_set(:@actor1_id, data.actor1.id)
     app.instance_variable_set(:@actor2_id, data.actor2.id)
   end
@@ -318,6 +323,9 @@ module ApiRenderer
     app.instance_variable_set(:@years, data[:years])
     app.instance_variable_set(:@processed_movies, data[:processed_movies])
     app.instance_variable_set(:@shared_movies_by_year, data[:shared_movies_by_year])
+    app.instance_variable_set(:@year_scores, data[:year_scores])
+    app.instance_variable_set(:@year_winners, data[:year_winners])
+    app.instance_variable_set(:@career_summary, data[:career_summary])
     app.instance_variable_set(:@actor1_id, data[:actor1_id])
     app.instance_variable_set(:@actor2_id, data[:actor2_id])
   end

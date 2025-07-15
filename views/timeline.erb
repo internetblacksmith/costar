@@ -48,7 +48,11 @@
         <div class="year-group" data-year="<%= year %>"<%= shared_movies_this_year.empty? ? ' style="display: none;"' : '' %>>
             <%= erb :'partials/_year_header', locals: { 
                 year: year, 
-                shared_movies_count: shared_movies_this_year.length 
+                shared_movies_count: shared_movies_this_year.length,
+                year_scores: @year_scores && @year_scores[year],
+                year_winner: @year_winners && @year_winners[year],
+                actor1_name: @actor1_name,
+                actor2_name: @actor2_name
             } %>
             
             <div class="movies-timeline">
@@ -132,6 +136,10 @@
                 <% end %>
             </div>
         </div>
+    <% end %>
+    
+    <% if @career_summary %>
+        <%= erb :'partials/_career_summary', locals: { career_summary: @career_summary } %>
     <% end %>
     </div> <!-- End timeline-content -->
 </div>

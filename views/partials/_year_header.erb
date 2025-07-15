@@ -5,7 +5,55 @@
             <span>Shared Movies! (<%= shared_movies_count %>)</span>
         </div>
     <% end %>
-    <div class="year-text">
-        <%= year %>
-    </div>
+    
+    <% if year_scores && (year_scores[:actor1][:average] > 0 || year_scores[:actor2][:average] > 0) %>
+        <div class="year-scores-container">
+            <div class="actor-score <%= 'winner' if year_winner && year_winner[:winner] == :actor1 %>">
+                <span class="actor-name"><%= actor1_name %></span>
+                <% if year_scores[:actor1][:average] > 0 %>
+                    <span class="score-value">
+                        <span class="material-icons score-star">star</span>
+                        <%= year_scores[:actor1][:average] %>
+                    </span>
+                <% else %>
+                    <span class="no-score">No ratings</span>
+                <% end %>
+            </div>
+            
+            <div class="year-text">
+                <%= year %>
+            </div>
+            
+            <div class="actor-score <%= 'winner' if year_winner && year_winner[:winner] == :actor2 %>">
+                <span class="actor-name"><%= actor2_name %></span>
+                <% if year_scores[:actor2][:average] > 0 %>
+                    <span class="score-value">
+                        <span class="material-icons score-star">star</span>
+                        <%= year_scores[:actor2][:average] %>
+                    </span>
+                <% else %>
+                    <span class="no-score">No ratings</span>
+                <% end %>
+            </div>
+        </div>
+        
+        <% if year_winner %>
+            <div class="year-winner-indicator">
+                <% if year_winner[:winner] == :tie %>
+                    <span class="material-icons">handshake</span>
+                    <span>Tie!</span>
+                <% elsif year_winner[:winner] == :actor1 %>
+                    <span class="material-icons">emoji_events</span>
+                    <span><%= actor1_name %> wins!</span>
+                <% else %>
+                    <span class="material-icons">emoji_events</span>
+                    <span><%= actor2_name %> wins!</span>
+                <% end %>
+            </div>
+        <% end %>
+    <% else %>
+        <div class="year-text">
+            <%= year %>
+        </div>
+    <% end %>
 </div>

@@ -51,7 +51,10 @@ class TMDBDataProcessor
       character: movie["character"],
       release_date: release_date,
       year: release_date&.year,
-      poster_path: movie["poster_path"]
+      poster_path: movie["poster_path"],
+      vote_average: movie["vote_average"],
+      overview: movie["overview"],
+      popularity: movie["popularity"]
     }
   end
 

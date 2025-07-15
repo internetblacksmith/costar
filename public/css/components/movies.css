@@ -161,6 +161,30 @@
     font-style: italic;
 }
 
+/* Movie Rating Display */
+.movie-rating {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+    font-weight: 500;
+}
+
+.movie-rating .rating-star {
+    font-size: 1rem;
+    color: #FFD700;
+}
+
+.movie-rating .rating-value {
+    font-size: 0.9rem;
+    color: var(--text-primary);
+}
+
+.movie-rating .rating-scale {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
 .movie-item.shared .movie-title {
     color: var(--movie-shared-text);
     font-weight: 600;

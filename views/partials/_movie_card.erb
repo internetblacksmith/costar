@@ -26,6 +26,13 @@
             </div>
             <div class="movie-actor"><%= actor_name %></div>
             <div class="movie-character">as <%= movie[:character] || 'Unknown' %></div>
+            <% if movie[:vote_average] && movie[:vote_average] > 0 %>
+                <div class="movie-rating">
+                    <span class="material-icons rating-star">star</span>
+                    <span class="rating-value"><%= movie[:vote_average].round(1) %></span>
+                    <span class="rating-scale">/10</span>
+                </div>
+            <% end %>
             <div class="movie-actions">
                 <a href="<%= justwatch_url %>" target="_blank" rel="noopener noreferrer" class="action-link watch-link" aria-label="Find where to watch <%= movie[:title] %>" title="Find streaming options">
                     <span class="material-icons">play_circle</span>

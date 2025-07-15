@@ -14,7 +14,10 @@ class TimelineBuilder
       years: sorted_years,
       shared_movies: shared_movies,
       processed_movies: processed_movies_by_year,
-      shared_movies_by_year: shared_movies_by_year
+      shared_movies_by_year: shared_movies_by_year,
+      year_scores: calculate_year_scores,
+      year_winners: determine_year_winners,
+      career_summary: calculate_career_summary
     }
   end
 
@@ -127,5 +130,115 @@ class TimelineBuilder
     end
 
     processed_movies
+  end
+
+  # Calculate average scores for each actor per year
+  def calculate_year_scores
+    scores = {}
+
+    sorted_years.each do |year|
+      actor1_movies = @actor1_movies.select { |m| movie_year(m) == year }
+      actor2_movies = @actor2_movies.select { |m| movie_year(m) == year }
+
+      scores[year] = {
+        actor1: calculate_average_score(actor1_movies),
+        actor2: calculate_average_score(actor2_movies),
+        actor1_count: actor1_movies.size,
+        actor2_count: actor2_movies.size
+      }
+    end
+
+    scores
+  end
+
+  # Determine who had better movies each year
+  def determine_year_winners
+    winners = {}
+    year_scores = calculate_year_scores
+
+    year_scores.each do |year, scores|
+      next unless scores[:actor1][:average].positive? && scores[:actor2][:average].positive?
+
+      winners[year] = if scores[:actor1][:average] > scores[:actor2][:average]
+                        { winner: :actor1, margin: scores[:actor1][:average] - scores[:actor2][:average] }
+                      elsif scores[:actor2][:average] > scores[:actor1][:average]
+                        { winner: :actor2, margin: scores[:actor2][:average] - scores[:actor1][:average] }
+                      else
+                        { winner: :tie, margin: 0 }
+                      end
+    end
+
+    winners
+  end
+
+  # Calculate average score for a set of movies
+  def calculate_average_score(movies)
+    rated_movies = movies.select { |m| movie_vote_average(m).positive? }
+
+    if rated_movies.empty?
+      { average: 0, count: 0 }
+    else
+      total_score = rated_movies.sum { |m| movie_vote_average(m) }
+      { average: (total_score / rated_movies.size).round(2), count: rated_movies.size }
+    end
+  end
+
+  # Helper to get vote average from movie (DTO or hash)
+  def movie_vote_average(movie)
+    if movie.respond_to?(:vote_average)
+      movie.vote_average || 0.0
+    else
+      movie[:vote_average] || 0.0
+    end
+  end
+
+  # Calculate overall career comparison
+  def calculate_career_summary
+    actor1_all_scores = calculate_average_score(@actor1_movies)
+    actor2_all_scores = calculate_average_score(@actor2_movies)
+    year_winners = determine_year_winners
+    years_won = tally_year_winners(year_winners)
+    overall_winner = determine_overall_winner(actor1_all_scores, actor2_all_scores)
+
+    build_career_summary(actor1_all_scores, actor2_all_scores, year_winners, years_won, overall_winner)
+  end
+
+  def tally_year_winners(year_winners)
+    tally = { actor1: 0, actor2: 0, ties: 0 }
+    year_winners.each_value do |result|
+      case result[:winner]
+      when :actor1 then tally[:actor1] += 1
+      when :actor2 then tally[:actor2] += 1
+      when :tie then tally[:ties] += 1
+      end
+    end
+    tally
+  end
+
+  def determine_overall_winner(actor1_scores, actor2_scores)
+    if actor1_scores[:average] > actor2_scores[:average]
+      :actor1
+    elsif actor2_scores[:average] > actor1_scores[:average]
+      :actor2
+    else
+      :tie
+    end
+  end
+
+  def build_career_summary(actor1_scores, actor2_scores, year_winners, years_won, overall_winner)
+    {
+      actor1: actor_summary(@actor1_name, @actor1_movies, actor1_scores, years_won[:actor1]),
+      actor2: actor_summary(@actor2_name, @actor2_movies, actor2_scores, years_won[:actor2]),
+      shared_movies_count: shared_movies.size,
+      total_years: sorted_years.size,
+      years_with_winners: year_winners.size,
+      ties: years_won[:ties],
+      overall_winner: overall_winner
+    }
+  end
+
+  def actor_summary(name, movies, scores, years_won)
+    { name: name, average_score: scores[:average], total_movies: movies.size,
+      rated_movies: scores[:count], years_won: years_won }
   end
 end

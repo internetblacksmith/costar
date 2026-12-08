@@ -262,9 +262,10 @@ redis-stop:
 	docker compose down
 	@echo "✅ Redis stopped successfully!"
 
-# Deploy to production via Kamal (secrets fetched by .kamal/secrets Doppler adapter)
+# Deploy to production via Kamal (secrets fetched by .kamal/secrets Doppler adapter).
+# The deploy script removes .kamal/secrets when it finishes, so regenerate it first.
 HEALTH_URL := https://costar.internetblacksmith.dev/health/simple
-deploy:
+deploy: kamal-secrets-setup
 	@LOCAL=$$(git rev-parse HEAD 2>/dev/null); \
 	DEPLOYED=$$(curl -sf --max-time 10 $(HEALTH_URL) 2>/dev/null | jq -r '.version // empty' 2>/dev/null || true); \
 	if [ "$$DEPLOYED" = "$$LOCAL" ]; then \

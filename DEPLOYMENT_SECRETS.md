@@ -1,202 +1,61 @@
-# CoStar Deployment Secrets Configuration
+# CoStar Deployment Secrets
 
 ## Overview
 
-This document outlines all secrets and environment variables required for deploying `costar` to production using GitHub Actions and Kamal.
+CoStar is deployed by hand from a development machine with Kamal (`make deploy`). Every secret lives in Doppler and is read at deploy time by Kamal's Doppler adapter. Nothing is stored in GitHub, and no secret value is written to disk.
 
-## Secrets & Variables Checklist
+## Doppler
 
-### 1. Doppler Configuration
-Project: `costar`, Config: `prd`
+Project: `costar`, config: `prd`
 
-**Secrets (marked as secret type in Doppler):**
-- [ ] `KAMAL_REGISTRY_PASSWORD` - GitHub Container Registry PAT with `read:packages` and `write:packages` scopes
-- [ ] `TMDB_API_KEY` - The Movie Database API key
-- [ ] `SESSION_SECRET` - 64+ character secret for Sinatra session encryption
-- [ ] `SENTRY_DSN` - Sentry error tracking DSN (optional but recommended)
-- [ ] `POSTHOG_API_KEY` - PostHog analytics API key (optional)
+| Name                      | Required | Purpose                                                                             |
+|---------------------------|----------|-------------------------------------------------------------------------------------|
+| `KAMAL_REGISTRY_PASSWORD` | Yes      | GitHub token with `read:packages` and `write:packages`, for the container registry  |
+| `TMDB_API_KEY`            | Yes      | The Movie Database API key                                                          |
+| `REDIS_URL`               | Yes      | Connection URL of the Redis accessory                                               |
+| `SESSION_SECRET`          | Yes      | Session encryption key, at least 64 characters                                      |
+| `SENTRY_DSN`              | No       | Sentry error tracking                                                               |
+| `SENTRY_ENVIRONMENT`      | No       | Environment name reported to Sentry (for example `production`)                      |
+| `POSTHOG_API_KEY`         | No       | PostHog analytics                                                                   |
 
-**Variables (marked as variable type in Doppler):**
-- [ ] `REDIS_URL` - Redis connection URL (e.g., `redis://redis.service.consul:6379`)
-- [ ] `SENTRY_ENVIRONMENT` - Environment name for Sentry (e.g., `production`)
+## How the secrets reach the server
 
-### 2. GitHub Repository Secrets
-Repo: `internetblacksmith/costar`, Environment: `production`
+1. `make deploy` first runs `make kamal-secrets-setup`, which writes `.kamal/secrets`. The file holds commands, not values: it tells Kamal to fetch the names above from Doppler.
+2. `kamal deploy` evaluates that file, logs in to the registry with `KAMAL_REGISTRY_PASSWORD`, and passes the names listed under `env.secret` in `config/deploy.yml` to the container.
+3. The deploy script removes `.kamal/secrets` when it finishes.
 
-**Deployment Secrets:**
-- [ ] `DEPLOY_SSH_PRIVATE_KEY` - Ed25519 private key for deploy@digitalocean (1447)
-- [ ] `SLACK_WEBHOOK_URL` - Slack webhook for deployment notifications (optional)
+`.kamal/secrets` is ignored by git. `.kamal/secrets.example` shows its shape.
 
-**Synced from Doppler (via Doppler GitHub integration):**
-- [ ] `KAMAL_REGISTRY_PASSWORD`
-- [ ] `TMDB_API_KEY`
-- [ ] `SESSION_SECRET`
-- [ ] `SENTRY_DSN`
-- [ ] `POSTHOG_API_KEY`
-- [ ] `REDIS_URL` (variable)
-- [ ] `SENTRY_ENVIRONMENT` (variable)
+## Other access you need
 
-## Configuration Sources
+- **Doppler**: `doppler login`, with access to the `costar` project
+- **SSH**: access to the server as the deploy user, using the host alias and port in `config/deploy.yml`
+- **Docker**: running locally, to build the image
 
-### Workflow File: `.github/workflows/deploy.yml`
-```yaml
-# Secrets used in deploy job
-KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
-TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
-POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
-SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+## Verifying
 
-# Variables used in deploy job
-REDIS_URL: ${{ vars.REDIS_URL }}
-SENTRY_ENVIRONMENT: ${{ vars.SENTRY_ENVIRONMENT }}
-```
-
-### Kamal Config: `config/deploy.yml`
-```yaml
-registry:
-  server: ghcr.io
-  username: internetblacksmith
-  password: $KAMAL_REGISTRY_PASSWORD  # Gets KAMAL_REGISTRY_PASSWORD from environment
-
-env:
-  clear:
-    RACK_ENV: production
-  secret:
-    - TMDB_API_KEY
-    - REDIS_URL
-    - SENTRY_DSN
-    - SENTRY_ENVIRONMENT
-    - SESSION_SECRET
-```
-
-## Deployment Flow
-
-```
-GitHub Push to main
-    |
-GitHub Actions Workflow Triggers
-    |
-[Test Job]
-- Runs RSpec and Cucumber tests
-- Uses test placeholder for TMDB_API_KEY
-    |
-[Build Job]
-- Sets up Docker Buildx
-- Logs in to GHCR using GITHUB_TOKEN
-- Extracts Docker metadata
-- Builds and pushes image to ghcr.io/internetblacksmith/costar
-    |
-[Deploy Job]
-- Reads secrets from GitHub (synced from Doppler)
-- Sets up SSH key for deploy@digitalocean
-- Runs: kamal deploy
-  - Kamal reads env vars from process environment
-  - Uses KAMAL_REGISTRY_PASSWORD to authenticate with GHCR
-  - Pulls built image
-  - Deploys to VPS with all secret env vars
-  - Configures Traefik for HTTP/HTTPS at costar.internetblacksmith.dev
-    |
-Container Running with:
-- RACK_ENV=production
-- TMDB_API_KEY (from container env)
-- REDIS_URL (from container env)
-- SENTRY_DSN (from container env)
-- SENTRY_ENVIRONMENT (from container env)
-- SESSION_SECRET (from container env)
-```
-
-## Verification Steps
-
-### 1. Check Doppler Configuration
 ```bash
-# Login to Doppler (if not already logged in)
-doppler login
+# Every name Kamal will ask for is present
+doppler secrets --project costar --config prd --only-names
 
-# Switch to costar/prd config
-doppler switch
+# The registry token works
+doppler secrets get KAMAL_REGISTRY_PASSWORD --project costar --config prd --plain \
+  | docker login ghcr.io -u <registry-username> --password-stdin
 
-# List all secrets and variables
-doppler secrets list
-
-# Verify specific secrets are present
-doppler secrets get KAMAL_REGISTRY_PASSWORD
-doppler secrets get TMDB_API_KEY
-doppler secrets get SESSION_SECRET
-doppler secrets get SENTRY_DSN
-doppler secrets get POSTHOG_API_KEY
-
-# Verify specific variables
-doppler secrets get REDIS_URL
-doppler secrets get SENTRY_ENVIRONMENT
-```
-
-### 2. Check GitHub Secrets
-```bash
-# Requires gh CLI and GitHub token
-
-# List repository secrets (shows only names, not values)
-gh secret list -R internetblacksmith/costar
-
-# List repository variables
-gh variable list -R internetblacksmith/costar
-
-# Check if specific secret exists
-gh secret list -R internetblacksmith/costar | grep KAMAL_REGISTRY_PASSWORD
-```
-
-### 3. Test Deployment
-```bash
-# Push a test commit to main
-git push origin main
-
-# Watch GitHub Actions workflow
-# - Test job should pass
-# - Build job should push image to GHCR
-# - Deploy job should execute kamal deploy
-# - Check Slack notification for success/failure
-
-# Monitor VPS
-# - SSH to VPS and check containers
-ssh -p 1447 deploy@161.35.165.206
-docker ps | grep costar
-docker logs costar-web
+# The server is reachable
+bundle exec kamal server exec "whoami"
 ```
 
 ## Troubleshooting
 
-### Docker Registry Authentication Failure
-**Error:** `Error response from daemon: Get "https://ghcr.io/v2/": denied: denied`
+### Registry login is denied
 
-**Solutions:**
-1. Verify KAMAL_REGISTRY_PASSWORD is a valid GitHub PAT
-2. PAT must have `read:packages` and `write:packages` scopes
-3. PAT must be active (not expired)
-4. Check that KAMAL_REGISTRY_PASSWORD is synced to GitHub from Doppler
+The token in `KAMAL_REGISTRY_PASSWORD` is missing a scope or has expired. Create a new one with `read:packages` and `write:packages` and update it in Doppler. If the token is valid but Kamal's own login still fails, see [docs/notes/DEPLOYMENT_LOCAL_NOTES.md](docs/notes/DEPLOYMENT_LOCAL_NOTES.md).
 
-### Deploy SSH Key Issues
-**Error:** `Permission denied (publickey)` when connecting to VPS
+### The app starts but a setting is missing
 
-**Solutions:**
-1. Verify DEPLOY_SSH_PRIVATE_KEY is set in GitHub
-2. Verify the public key is in `/home/deploy/.ssh/authorized_keys` on VPS
-3. Verify SSH port 1447 is accessible
-4. Check Ansible inventory for correct host configuration
+A name must be in two places: in the Doppler `prd` config, and under `env.secret` in `config/deploy.yml` (and in the list `make kamal-secrets-setup` fetches). `make deploy-env` shows what the running container received.
 
-### Missing Environment Variables
-**Error:** Configuration validation failure in container logs
+## Rotating a secret
 
-**Solutions:**
-1. Check that all required secrets are in Doppler `prd` config
-2. Verify Doppler GitHub integration is synced
-3. Check that variables are correctly passed in workflow (secrets vs vars)
-4. Review `config/deploy.yml` for correct env variable references
-
-## Additional Resources
-
-- [GitHub Actions Secrets & Variables](https://docs.github.com/en/actions/security-guides/using-secrets-in-github-actions)
-- [Doppler GitHub Integration](https://docs.doppler.com/docs/github-actions)
-- [Kamal Documentation](https://kamal-deploy.org/)
-- [CoStar README](./README.md)
+Update the value in Doppler, then run `make deploy`. The new value is picked up on the next deployment; nothing else stores a copy.

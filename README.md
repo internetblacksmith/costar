@@ -1,7 +1,6 @@
 # CoStar
 
 [![CI](https://github.com/internetblacksmith/costar/actions/workflows/ci.yml/badge.svg)](https://github.com/internetblacksmith/costar/actions/workflows/ci.yml)
-[![Deploy](https://github.com/internetblacksmith/costar/actions/workflows/deploy.yml/badge.svg)](https://github.com/internetblacksmith/costar/actions/workflows/deploy.yml)
 [![Ruby](https://img.shields.io/badge/ruby-4.0.10-red.svg)](https://www.ruby-lang.org)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -142,7 +141,7 @@ Doppler must be configured with the `costar/prd` config containing all required 
 
 ### CI/CD
 
-GitHub Actions runs tests and security scans on every push. Deployment to production can be triggered via `make deploy` or through the GitHub Actions deploy workflow.
+GitHub Actions runs tests and security scans on every push. Deployment to production is manual: run `make deploy` from a machine with Doppler access.
 
 ### Infrastructure
 

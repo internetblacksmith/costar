@@ -2,7 +2,7 @@
     <!-- Actor Portrait Header -->
     <div class="actor-portrait-header" style="display: flex !important; flex-direction: row !important; align-items: flex-start !important;">
         <div class="actor-portrait-left" style="flex: 0 0 25% !important; display: flex !important; justify-content: center !important; align-items: flex-start !important;">
-            <%= erb :'partials/_actor_portrait', locals: { 
+            <%== erb :'partials/_actor_portrait', locals: { 
                 actor_name: @actor1_name, 
                 actor_profile: @actor1_profile 
             } %>
@@ -27,7 +27,7 @@
             </button>
         </div>
         <div class="actor-portrait-right" style="flex: 0 0 25% !important; display: flex !important; justify-content: center !important; align-items: flex-start !important;">
-            <%= erb :'partials/_actor_portrait', locals: { 
+            <%== erb :'partials/_actor_portrait', locals: { 
                 actor_name: @actor2_name, 
                 actor_profile: @actor2_profile 
             } %>
@@ -45,8 +45,8 @@
         
         <% shared_movies_this_year = @shared_movies_by_year[year] || [] %>
         
-        <div class="year-group" data-year="<%= year %>"<%= shared_movies_this_year.empty? ? ' style="display: none;"' : '' %>>
-            <%= erb :'partials/_year_header', locals: { 
+        <div class="year-group" data-year="<%= year %>"<%== shared_movies_this_year.empty? ? ' style="display: none;"' : '' %>>
+            <%== erb :'partials/_year_header', locals: { 
                 year: year, 
                 shared_movies_count: shared_movies_this_year.length 
             } %>
@@ -64,7 +64,7 @@
                                         "#{entry[:movies].find { |m| m[:side] == :right }&.dig(:actor) || ''}: #{entry[:movies].find { |m| m[:side] == :right }&.dig(:movie, :character) || 'Unknown'}"
                                     ].compact %>
                                     
-                                    <%= erb :'partials/_movie_card', locals: { 
+                                    <%== erb :'partials/_movie_card', locals: { 
                                         movie: left_movie[:movie], 
                                         actor_name: left_movie[:actor], 
                                         shared: true,
@@ -85,7 +85,7 @@
                                 <% right_movie = entry[:movies].find { |m| m[:side] == :right } %>
                                 <% if right_movie %>
                                     <div class="desktop-only">
-                                        <%= erb :'partials/_movie_card', locals: { 
+                                        <%== erb :'partials/_movie_card', locals: { 
                                             movie: right_movie[:movie], 
                                             actor_name: right_movie[:actor], 
                                             shared: true,
@@ -102,7 +102,7 @@
                         <div class="movie-row single-movie-row individual-movie" style="display: none;">
                             <% if entry[:movie][:side] == :left %>
                                 <div class="movie-left">
-                                    <%= erb :'partials/_movie_card', locals: { 
+                                    <%== erb :'partials/_movie_card', locals: { 
                                         movie: entry[:movie][:movie], 
                                         actor_name: entry[:movie][:actor], 
                                         shared: false,
@@ -119,7 +119,7 @@
                                 </div>
                                 <div class="movie-center"></div>
                                 <div class="movie-right">
-                                    <%= erb :'partials/_movie_card', locals: { 
+                                    <%== erb :'partials/_movie_card', locals: { 
                                         movie: entry[:movie][:movie], 
                                         actor_name: entry[:movie][:actor], 
                                         shared: false,
@@ -177,8 +177,8 @@ function toggleView() {
 
 function shareTimeline() {
     // Get actor IDs from template variables
-    const actor1Id = '<%= @actor1_id %>';
-    const actor2Id = '<%= @actor2_id %>';
+    const actor1Id = <%== js_string(@actor1_id) %>;
+    const actor2Id = <%== js_string(@actor2_id) %>;
     
     // Build the shareable URL
     const shareUrl = `${window.location.origin}/?actor1_id=${actor1Id}&actor2_id=${actor2Id}`;

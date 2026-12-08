@@ -58,6 +58,10 @@ class CoStarApp < Sinatra::Base
     set :public_folder, "public"
     set :views, "views"
 
+    # Escape everything written with <%= %>; deliberate markup uses <%== %>.
+    # Needs erubi: Tilt's stdlib ERB template ignores this option.
+    set :erb, escape_html: true
+
     # Configure sessions with proper secret
     enable :sessions
     set :session_store, Rack::Session::Cookie
@@ -232,6 +236,15 @@ class CoStarApp < Sinatra::Base
 
   # API endpoints
   api_routes
+
+  helpers do
+    # A value as a JavaScript string literal (quotes included) that is safe
+    # inside an inline <script> block. In an HTML attribute such as onclick,
+    # output it with <%= %> so the quotes are HTML-escaped as well.
+    def js_string(value)
+      JSON.generate(value.to_s).gsub(/[<>&\u2028\u2029]/) { |char| format("\\u%04x", char.ord) }
+    end
+  end
 
   private
 

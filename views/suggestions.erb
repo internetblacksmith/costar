@@ -1,7 +1,7 @@
 <% if actors && actors.any? %>
     <% actors.each do |actor| %>
         <div class="suggestion-item" 
-             onclick="selectActor('<%= actor[:id] %>', '<%= actor[:name].gsub("'", "\\'") %>', '<%= field %>')">
+             onclick="selectActor(<%= js_string(actor[:id]) %>, <%= js_string(actor[:name]) %>, <%= js_string(field) %>)">
             <strong><%= actor[:name] %></strong>
             <% if actor[:known_for] && actor[:known_for].any? %>
                 <br><small>Known for: <%= actor[:known_for].map { |item| item[:title] }.join(', ') %></small>

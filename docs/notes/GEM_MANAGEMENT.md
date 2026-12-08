@@ -24,7 +24,7 @@ All gems are pinned to their current latest stable versions:
 ### Development Tools
 - `rubocop`: 1.78.0 (code style)
 - `brakeman`: 6.2.2 (security scanning)
-- `filewatcher`: 2.1.0 (file watching, replaces rerun)
+- `filewatcher`: 3.0.1 (file watching, replaces rerun)
 
 ### Testing Framework
 - `rspec`: 3.13.1 (testing framework)

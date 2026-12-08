@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- No attribute in this app needs HTMX to evaluate JavaScript, and the CSP forbids eval -->
+    <meta name="htmx-config" content='{"allowEval": false}'>
     <title>CoStar</title>
     
     <!-- Material Icons (icon font only, no MDC framework) -->

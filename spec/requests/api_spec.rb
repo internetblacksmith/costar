@@ -264,10 +264,7 @@ RSpec.describe "API Endpoints", type: :request do
       end
 
       context "with valid actor IDs" do
-        it "returns timeline comparison with basic validation" do
-          # This test validates the endpoint returns 200 and basic structure
-          # The VCR cassette might be outdated but the endpoint should work
-
+        it "returns the timeline comparison", vcr: { cassette_name: "actor_compare_leonardo_tom" } do
           get "/api/actors/compare", {
             actor1_id: actor1_id,
             actor2_id: actor2_id,
@@ -276,14 +273,7 @@ RSpec.describe "API Endpoints", type: :request do
           }
 
           expect(last_response.status).to eq(200)
-          # Either timeline content or error handling should work
-          expect([
-            last_response.body.include?('class="timeline"'),
-            last_response.body.include?("error")
-          ].any?).to be true
-
-          # Content should not be empty
-          expect(last_response.body.length).to be > 0
+          expect(last_response.body).to include('class="timeline"')
         end
       end
 
@@ -312,10 +302,7 @@ RSpec.describe "API Endpoints", type: :request do
       end
 
       context "when API works normally" do
-        it "returns timeline comparison data with graceful handling" do
-          # This test validates the endpoint handles requests gracefully
-          # Even if VCR cassettes are outdated, the error handling should work
-
+        it "names both actors in the timeline", vcr: { cassette_name: "actor_compare_leonardo_tom" } do
           get "/api/actors/compare", {
             actor1_id: actor1_id,
             actor2_id: actor2_id,
@@ -324,15 +311,8 @@ RSpec.describe "API Endpoints", type: :request do
           }
 
           expect(last_response.status).to eq(200)
-          # Either success with timeline or graceful error handling
-          expect([
-            last_response.body.include?('class="timeline"'),
-            last_response.body.include?("error"),
-            last_response.body.include?("Failed to compare")
-          ].any?).to be true
-
-          # Response should not be empty
-          expect(last_response.body.strip).not_to be_empty
+          expect(last_response.body).to include('class="timeline"')
+          expect(last_response.body).to include(actor1_name, actor2_name)
         end
       end
     end
@@ -342,8 +322,7 @@ RSpec.describe "API Endpoints", type: :request do
     it "handles non-existent routes" do
       get "/non-existent-endpoint"
 
-      # In test environment, non-existent routes may return various status codes
-      expect([200, 403, 404, 500]).to include(last_response.status)
+      expect(last_response.status).to eq(404)
     end
 
     it "includes CORS headers for API endpoints" do

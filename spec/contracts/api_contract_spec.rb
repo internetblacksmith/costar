@@ -9,11 +9,7 @@ RSpec.describe "API Contracts", type: :request do
 
       expect(last_response.status).to eq(200)
       expect(last_response.content_type).to include("text/html")
-      # Should contain suggestions OR empty response (both are valid)
-      expect([
-        last_response.body.include?('class="suggestion-item"'),
-        last_response.body.empty?
-      ].any?).to be true
+      expect(last_response.body).to include('class="suggestion-item"')
     end
 
     it "handles empty results", vcr: { cassette_name: "actor_search_no_results" } do
@@ -25,23 +21,18 @@ RSpec.describe "API Contracts", type: :request do
   end
 
   describe "GET /api/actors/compare" do
-    it "returns valid timeline HTML or error response" do
+    it "returns valid timeline HTML", vcr: { cassette_name: "actor_compare_leonardo_tom" } do
       get "/api/actors/compare", {
-        actor1_id: 31,
-        actor2_id: 5344,
-        actor1_name: "Tom Hanks",
-        actor2_name: "Meg Ryan"
+        actor1_id: 6193,
+        actor2_id: 31,
+        actor1_name: "Leonardo DiCaprio",
+        actor2_name: "Tom Hanks"
       }
 
       expect(last_response.status).to eq(200)
       expect(last_response.content_type).to include("text/html")
 
-      # Should contain timeline structure OR proper error handling
-      expect([
-        last_response.body.include?('class="timeline"'),
-        last_response.body.include?("actor-name"),
-        last_response.body.include?("error")
-      ].any?).to be true
+      expect(last_response.body).to include('class="timeline"')
     end
 
     it "returns error for invalid actor IDs" do

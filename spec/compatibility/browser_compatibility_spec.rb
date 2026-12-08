@@ -67,7 +67,7 @@ RSpec.describe "Browser Compatibility", type: :feature, js: true do
 
   describe "Mobile Responsiveness" do
     it "works on mobile viewport", skip: "Layout positioning tests require specific browser capabilities" do
-      page.driver.resize_window(375, 667) # iPhone SE size
+      page.current_window.resize_to(375, 667) # iPhone SE size
 
       visit "/"
 
@@ -84,7 +84,7 @@ RSpec.describe "Browser Compatibility", type: :feature, js: true do
     end
 
     it "works on tablet viewport" do
-      page.driver.resize_window(768, 1024) # iPad size
+      page.current_window.resize_to(768, 1024) # iPad size
 
       visit "/"
 

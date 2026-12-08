@@ -9,13 +9,13 @@ SimpleCov.start do
   # when running locally the default keeps the standard "RSpec" name.
   command_name "RSpec #{ENV.fetch("SIMPLECOV_COMMAND_NAME", nil)}".strip
 
-  add_filter "/spec/"
-  add_filter "/config/"
-  add_filter "/views/"
-  add_filter "/public/"
-  add_group "Services", "lib/services"
-  add_group "Configuration", "lib/config"
-  add_group "Application", "app.rb"
+  skip "/spec/"
+  skip "/config/"
+  skip "/views/"
+  skip "/public/"
+  group "Services", "lib/services"
+  group "Configuration", "lib/config"
+  group "Application", "app.rb"
 
   # The combined coverage threshold is enforced once after every slice
   # has run (see bin/check-coverage). Don't gate inside spec_helper —

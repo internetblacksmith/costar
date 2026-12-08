@@ -175,7 +175,7 @@ end
 def build_csp_header
   policies = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.posthog.com https://browser.sentry-cdn.com",  # HTMX is self-hosted; eval is needed by hx-vals "js:" expressions
+    "script-src 'self' 'unsafe-inline' https://*.posthog.com https://browser.sentry-cdn.com",  # HTMX is self-hosted and runs with allowEval disabled
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' https://image.tmdb.org data:",  # TMDB images

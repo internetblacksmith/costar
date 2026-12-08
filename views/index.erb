@@ -27,11 +27,12 @@
                     suggestion_id: '2'
                 } %>
                 
-                <!-- Keep hidden fields outside containers to ensure they persist -->
-                <input type="hidden" id="actor1_id_backup" name="actor1_id_backup">
-                <input type="hidden" id="actor2_id_backup" name="actor2_id_backup">
-                <input type="hidden" id="actor1_name_backup" name="actor1_name_backup">
-                <input type="hidden" id="actor2_name_backup" name="actor2_name_backup">
+                <!-- Kept outside the field containers so they survive re-rendering. The compare
+                     button sends them (by name) through hx-include. -->
+                <input type="hidden" id="actor1_id_backup" name="actor1_id">
+                <input type="hidden" id="actor2_id_backup" name="actor2_id">
+                <input type="hidden" id="actor1_name_backup" name="actor1_name">
+                <input type="hidden" id="actor2_name_backup" name="actor2_name">
             </div>
             
             <div class="compare-button-container">
@@ -40,12 +41,7 @@
                         hx-get="/api/actors/compare"
                         hx-target="#timeline"
                         hx-cache="false"
-                        hx-vals='js:{
-                            "actor1_id": document.getElementById("actor1_id_backup").value, 
-                            "actor2_id": document.getElementById("actor2_id_backup").value, 
-                            "actor1_name": document.getElementById("actor1_name_backup").value, 
-                            "actor2_name": document.getElementById("actor2_name_backup").value
-                        }'
+                        hx-include="#actor1_id_backup, #actor2_id_backup, #actor1_name_backup, #actor2_name_backup"
                         hx-indicator="#timeline"
                         onclick="trackComparison();">
                     <span class="btn__label">Find Common Movies</span>

@@ -44,6 +44,7 @@ RSpec.describe "Security", type: :request do
       csp = last_response.headers["Content-Security-Policy"]
       expect(csp).to include("default-src")
       expect(csp).to include("script-src")
+      expect(csp).not_to include("unsafe-eval")
       expect(csp).to include("style-src")
     end
   end

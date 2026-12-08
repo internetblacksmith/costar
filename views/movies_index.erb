@@ -57,11 +57,12 @@
                     <input type="hidden" id="movie2_title" name="movie2_title">
                 </div>
                 
-                <!-- Keep hidden fields outside containers to ensure they persist -->
-                <input type="hidden" id="movie1_id_backup" name="movie1_id_backup">
-                <input type="hidden" id="movie2_id_backup" name="movie2_id_backup">
-                <input type="hidden" id="movie1_title_backup" name="movie1_title_backup">
-                <input type="hidden" id="movie2_title_backup" name="movie2_title_backup">
+                <!-- Kept outside the field containers so they survive re-rendering. The compare
+                     button sends them (by name) through hx-include. -->
+                <input type="hidden" id="movie1_id_backup" name="movie1_id">
+                <input type="hidden" id="movie2_id_backup" name="movie2_id">
+                <input type="hidden" id="movie1_title_backup" name="movie1_title">
+                <input type="hidden" id="movie2_title_backup" name="movie2_title">
             </div>
             
             <div class="compare-button-container">
@@ -70,12 +71,7 @@
                         hx-get="/api/movies/compare"
                         hx-target="#movie-results"
                         hx-cache="false"
-                        hx-vals='js:{
-                            "movie1_id": document.getElementById("movie1_id_backup").value, 
-                            "movie2_id": document.getElementById("movie2_id_backup").value, 
-                            "movie1_title": document.getElementById("movie1_title_backup").value, 
-                            "movie2_title": document.getElementById("movie2_title_backup").value
-                        }'
+                        hx-include="#movie1_id_backup, #movie2_id_backup, #movie1_title_backup, #movie2_title_backup"
                         hx-indicator="#movie-results"
                         onclick="trackMovieComparison();">
                     <span class="btn__label">Find Common Actors</span>

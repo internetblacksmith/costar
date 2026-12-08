@@ -254,7 +254,7 @@ redis-start:
 	fi
 	@echo "📊 Redis logs will be shown below. Press Ctrl+C to stop."
 	@echo ""
-	docker compose up redis
+	docker compose up redis-test
 
 # Stop Redis server
 redis-stop:

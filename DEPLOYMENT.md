@@ -42,7 +42,11 @@ make deploy         # test, build, push and deploy the current commit
 3. Runs the tests, the linter and the security scan
 4. Checks the registry token, then runs `kamal deploy`
 
-Kamal deploys committed code only.
+Kamal deploys committed code only. The version check needs `curl` and `jq`; without `jq` the live version cannot be read and the deployment always runs.
+
+**From the infrastructure repository.** The server is managed from a separate, private infrastructure repository that includes this app as a submodule. Its smart-deploy script compares each app's `/health/simple` version with the submodule's commit and runs this repository's `make deploy` for the apps that are behind, then records the release in Sentry and PostHog. That is the usual way to deploy; running `make deploy` here directly does the same deployment without the release notifications.
+
+The `version` field of `/health/simple` (the deployed commit, from `KAMAL_VERSION`) is what both checks rely on, so it must keep returning the full commit SHA.
 
 ### 2. Why deployment is manual
 

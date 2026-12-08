@@ -20,7 +20,7 @@ Project: `costar`, config: `prd`
 
 ## How the secrets reach the server
 
-1. `make deploy` first runs `make kamal-secrets-setup`, which writes `.kamal/secrets`. The file holds commands, not values: it tells Kamal to fetch the names above from Doppler.
+1. `make deploy` runs `make kamal-secrets-setup` before deploying, which writes `.kamal/secrets`. The file holds commands, not values: it tells Kamal to fetch the names above from Doppler.
 2. `kamal deploy` evaluates that file, logs in to the registry with `KAMAL_REGISTRY_PASSWORD`, and passes the names listed under `env.secret` in `config/deploy.yml` to the container.
 3. The deploy script removes `.kamal/secrets` when it finishes.
 

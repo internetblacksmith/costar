@@ -6,6 +6,8 @@ require "dotenv"
 require "rack/attack"
 require "active_support/cache"
 require "active_support/notifications"
+require "concurrent"
+require "digest"
 
 # Initialize Sentry for error tracking (always load, but enable conditionally)
 require_relative "config/sentry"
@@ -227,6 +229,13 @@ class CoStarApp < Sinatra::Base
   api_routes
 
   helpers do
+    # URL of a file under public/ with a version taken from its content, so
+    # browsers can cache it and still pick up a new build immediately.
+    def asset_path(path)
+      version = CoStarApp.asset_version(path)
+      version ? "#{path}?v=#{version}" : path
+    end
+
     # A value as a JavaScript string literal (quotes included) that is safe
     # inside an inline <script> block. In an HTML attribute such as onclick,
     # output it with <%= %> so the quotes are HTML-escaped as well.
@@ -234,6 +243,23 @@ class CoStarApp < Sinatra::Base
     def js_string(value)
       JSON.generate(value.to_s.scrub("")).gsub(/[<>&\u2028\u2029]/) { |char| format("\\u%04x", char.ord) }
     end
+  end
+
+  ASSET_VERSIONS = Concurrent::Map.new # path => [mtime, digest]
+
+  # Short content digest of a public file, or nil if it does not exist. The
+  # digest is recomputed only when the file's modification time changes.
+  def self.asset_version(path)
+    file = File.join(settings.public_folder, path)
+    mtime = File.mtime(file)
+    cached_mtime, digest = ASSET_VERSIONS[path]
+    return digest if cached_mtime == mtime
+
+    digest = Digest::SHA256.file(file).hexdigest[0, 12]
+    ASSET_VERSIONS[path] = [mtime, digest]
+    digest
+  rescue SystemCallError
+    nil
   end
 
   private

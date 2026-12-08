@@ -191,7 +191,7 @@ class ResilientTMDBClient
       raise TMDBNotFoundError, "Resource not found"
     when 429
       raise TMDBRateLimitError, "Rate limit exceeded"
-    when 500, 502, 503, 504
+    when 500..599
       raise TMDBServiceError, "TMDB service error: #{response.code}"
     else
       raise TMDBError.new(response.code.to_i, "HTTP error: #{response.code} #{response.message}")

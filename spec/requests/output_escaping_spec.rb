@@ -61,12 +61,15 @@ RSpec.describe "Output escaping", type: :request do
   end
 
   describe "error fragments" do
-    it "escapes error messages" do
-      allow(tmdb_service).to receive(:search_actors).and_raise(TMDBServiceError, "<b>boom</b>")
+    let(:renderer) { Class.new { include ApiRenderer }.new }
 
-      get "/api/actors/search", q: "bobby", field: "actor1"
+    it "escapes search and comparison error messages" do
+      expect(renderer.render_search_error("<b>boom</b>")).to include("&lt;b&gt;boom&lt;/b&gt;")
+      expect(renderer.render_comparison_error("<b>boom</b>")).to include("&lt;b&gt;boom&lt;/b&gt;")
+    end
 
-      expect(last_response.body).not_to include("<b>boom</b>")
+    it "escapes validation errors" do
+      expect(renderer.render_validation_errors(["<i>bad</i>"])).to include("&lt;i&gt;bad&lt;/i&gt;")
     end
   end
 end

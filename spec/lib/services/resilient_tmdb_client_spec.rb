@@ -226,6 +226,15 @@ RSpec.describe ResilientTMDBClient do
       expect(client.circuit_breaker_status[:failure_count]).to eq(1)
     end
 
+    it "treats any 5xx status as a transient service error" do
+      stub_request(:get, /api\.themoviedb\.org/).to_return(status: 501)
+
+      expect { client.request("search/person") }.to raise_error(TMDBServiceError)
+
+      expect(a_request(:get, /api\.themoviedb\.org/)).to have_been_made.times(ResilientTMDBClient::MAX_RETRIES)
+      expect(client.circuit_breaker_status[:failure_count]).to eq(1)
+    end
+
     it "does not retry an authentication failure" do
       stub_request(:get, /api\.themoviedb\.org/).to_return(status: 401, body: "Unauthorized")
 

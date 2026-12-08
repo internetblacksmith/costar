@@ -293,7 +293,7 @@ end
 
 **Throttling Features:**
 - Synchronous, in-process sliding window (no background threads)
-- Keeps outbound TMDB calls under the API rate limit
+- Limits logical TMDB requests per process; in-request retries are not counted separately, so it reduces but does not guarantee the upstream HTTP rate
 - Priority helpers (`throttle_high_priority` etc.) for labelling only; they do not reorder requests
 - Configurable via `ConfigurationPolicy` (`rate_limiting`) or constructor arguments
 

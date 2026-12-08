@@ -21,7 +21,7 @@ class ActorProfileService
   end
 
   def self.placeholder_url
-    "data:image/svg+xml;base64,#{Base64.encode64(placeholder_svg).strip}"
+    "data:image/svg+xml;base64,#{Base64.strict_encode64(placeholder_svg)}"
   end
 
   def self.placeholder_svg

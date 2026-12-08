@@ -80,11 +80,10 @@ RSpec.describe ResilientTMDBClient do
     end
 
     context "with API timeouts" do
-      it "retries failed requests with exponential backoff" do
+      it "raises a TMDBTimeoutError" do
         stub_request(:get, /api\.themoviedb\.org/)
           .to_timeout
 
-        # Should raise TMDBTimeoutError after all retries are exhausted
         expect { client.request("test") }.to raise_error(TMDBTimeoutError, /Request timeout/)
       end
 
@@ -216,6 +215,15 @@ RSpec.describe ResilientTMDBClient do
 
       expect(client).not_to have_received(:sleep)
       expect(a_request(:get, /api\.themoviedb\.org/)).to have_been_made.once
+    end
+
+    it "does not retry a timeout, which already held the request for the full timeout" do
+      stub_request(:get, /api\.themoviedb\.org/).to_timeout
+
+      expect { client.request("search/person") }.to raise_error(TMDBTimeoutError)
+
+      expect(a_request(:get, /api\.themoviedb\.org/)).to have_been_made.once
+      expect(client.circuit_breaker_status[:failure_count]).to eq(1)
     end
 
     it "does not retry an authentication failure" do

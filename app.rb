@@ -230,8 +230,9 @@ class CoStarApp < Sinatra::Base
     # A value as a JavaScript string literal (quotes included) that is safe
     # inside an inline <script> block. In an HTML attribute such as onclick,
     # output it with <%= %> so the quotes are HTML-escaped as well.
+    # Invalid byte sequences are dropped: JSON.generate would raise on them.
     def js_string(value)
-      JSON.generate(value.to_s).gsub(/[<>&\u2028\u2029]/) { |char| format("\\u%04x", char.ord) }
+      JSON.generate(value.to_s.scrub("")).gsub(/[<>&\u2028\u2029]/) { |char| format("\\u%04x", char.ord) }
     end
   end
 

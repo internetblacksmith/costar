@@ -135,13 +135,24 @@
         // Replace input with chip
         const chip = document.createElement('div');
         chip.className = 'selected-chip';
-        chip.innerHTML = `
-            <span class="chip-text">${title}</span>
-            <button type="button" class="chip-remove" onclick="removeMovie('${field}')" aria-label="Remove ${title}">
-                <span class="material-icons">close</span>
-            </button>
-        `;
-        
+        // Built node by node: the title comes from TMDB and must never be parsed as HTML
+        const chipText = document.createElement('span');
+        chipText.className = 'chip-text';
+        chipText.textContent = title;
+
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'chip-remove';
+        removeButton.setAttribute('aria-label', 'Remove ' + title);
+        removeButton.addEventListener('click', () => window.removeMovie(field));
+
+        const removeIcon = document.createElement('span');
+        removeIcon.className = 'material-icons';
+        removeIcon.textContent = 'close';
+        removeButton.appendChild(removeIcon);
+
+        chip.append(chipText, removeButton);
+
         // Hide input, show chip
         input.style.display = 'none';
         input.parentNode.insertBefore(chip, input);

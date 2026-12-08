@@ -16,9 +16,12 @@ class ResilientTMDBClient
   # Circuit breaker configuration defaults
   CIRCUIT_BREAKER_THRESHOLD = 5      # Number of failures before opening
   CIRCUIT_BREAKER_TIMEOUT = 60       # Seconds before trying again
-  # Only failures that say TMDB itself is unhealthy may be retried or trip the breaker.
+  # Only failures that say TMDB itself is unhealthy may trip the breaker.
   # A 404 or 401 is a definitive answer about one request, not an outage.
   TRANSIENT_ERRORS = [TMDBTimeoutError, TMDBServiceError, TMDBRateLimitError].freeze
+  # Retried in-request. Timeouts are left out on purpose: every attempt can
+  # hold a server thread for the whole read timeout.
+  RETRYABLE_ERRORS = [TMDBServiceError, TMDBRateLimitError].freeze
   NETWORK_ERRORS = [SocketError, SystemCallError, OpenSSL::SSL::SSLError, EOFError, IOError].freeze
   TIMEOUT_ERRORS = [Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout].freeze
 
@@ -106,7 +109,7 @@ class ResilientTMDBClient
     retries = 0
     begin
       yield
-    rescue *TRANSIENT_ERRORS => e
+    rescue *RETRYABLE_ERRORS => e
       retries += 1
       raise e unless retries < MAX_RETRIES
 

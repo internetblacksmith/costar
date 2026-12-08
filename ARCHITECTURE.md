@@ -415,7 +415,10 @@ end
 
 **Resilience Patterns:**
 - Circuit breaker for automatic failure detection
-- Only timeouts, 5xx and 429 responses are retried and count towards the breaker; 404 and 401 are definitive answers and do not
+- Timeouts, 5xx and 429 responses count towards the breaker; 404 and 401 are definitive answers and do not
+- Only 5xx and 429 responses are retried in-request; a timeout is not, because each attempt can hold a server thread for the full read timeout
+- The breaker is thread-safe and lets a single probe request through when half-open
+- Clients are shown a fixed message (`TMDBError#user_message`) and a 5xx/404 status (`#client_status`); upstream detail stays in the logs
 - Read/write timeouts and network errors are mapped to `TMDBTimeoutError` / `TMDBServiceError`
 - Exponential backoff retry mechanism
 - When the circuit is open the client raises `TMDBServiceError`; it never returns fallback data

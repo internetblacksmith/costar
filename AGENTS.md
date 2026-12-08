@@ -8,7 +8,7 @@
 3. Check if gems are actually in the Gemfile before referencing them in Makefile
 4. Document changes in this AGENTS.md file
 
-**Last Updated**: December 29, 2025 - Ruby 4.0.0 upgrade, gem version pinning
+**Last Updated**: December 8, 2026 - Ruby 4.0.10 upgrade, dependency updates
 
 ## ⚠️ Important: Gem Version Pinning Policy
 

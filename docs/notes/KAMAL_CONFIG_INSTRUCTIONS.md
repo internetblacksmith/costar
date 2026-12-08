@@ -9,7 +9,7 @@ This document provides instructions for generating a complete Kamal deployment c
 **Purpose:** Actor filmography timeline visualizer with TMDB API integration  
 **Port:** 4567  
 **Tech Stack:**
-- Ruby 4.0.1
+- Ruby 4.0.10
 - Sinatra 4.1.1
 - Redis (for caching)
 - Puma web server
@@ -175,7 +175,7 @@ end
 Create a production-ready Dockerfile with Doppler:
 
 ```dockerfile
-FROM ruby:4.0.1-slim as base
+FROM ruby:4.0.10-slim as base
 
 WORKDIR /app
 
@@ -694,5 +694,5 @@ kamal app logs | grep -i "cache hit"
 **Generated for:** CoStar
 **Last Updated:** 2025-01-10  
 **Kamal Version:** 2.x  
-**Ruby Version:** 4.0.1  
+**Ruby Version:** 4.0.10  
 **IMPORTANT:** This is the SECOND app deployment. Redis and Traefik must already be running.

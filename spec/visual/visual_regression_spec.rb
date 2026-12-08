@@ -76,7 +76,7 @@ RSpec.describe "Visual Regression", type: :feature, js: true do
       { name: "desktop", width: 1920, height: 1080 }
     ].each do |viewport|
       it "renders correctly on #{viewport[:name]}" do
-        page.driver.resize_window(viewport[:width], viewport[:height])
+        page.current_window.resize_to(viewport[:width], viewport[:height])
 
         visit "/"
 

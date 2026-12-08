@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/internetblacksmith/costar/actions/workflows/ci.yml/badge.svg)](https://github.com/internetblacksmith/costar/actions/workflows/ci.yml)
 [![Deploy](https://github.com/internetblacksmith/costar/actions/workflows/deploy.yml/badge.svg)](https://github.com/internetblacksmith/costar/actions/workflows/deploy.yml)
-[![Ruby](https://img.shields.io/badge/ruby-4.0.1-red.svg)](https://www.ruby-lang.org)
+[![Ruby](https://img.shields.io/badge/ruby-4.0.10-red.svg)](https://www.ruby-lang.org)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A web application that discovers the connections between actors and movies. Find movies that two actors have appeared in together, or find actors who have appeared in two movies. Built with Ruby/Sinatra backend, HTMX frontend, and deployed via Kamal to a DigitalOcean VPS.

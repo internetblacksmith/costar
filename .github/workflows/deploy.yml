@@ -15,7 +15,7 @@ on:
           - staging
 
 env:
-  RUBY_VERSION: 4.0.1
+  RUBY_VERSION: 4.0.10
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
 

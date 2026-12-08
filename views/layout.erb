@@ -9,10 +9,10 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
     
     <!-- Custom styles -->
-    <link rel="stylesheet" href="/css/main.css?v=<%= Time.now.to_i %>">
+    <link rel="stylesheet" href="<%= asset_path("/css/main.css") %>">
     
     <!-- Scripts -->
-    <script src="/js/vendor/htmx.min.js"></script>
+    <script src="<%= asset_path("/js/vendor/htmx.min.js") %>"></script>
     
     <% if ENV['SENTRY_DSN'] %>
     <!-- Sentry Error Tracking for Frontend -->
@@ -124,16 +124,16 @@
     </div>
     
     <!-- Application modules - loaded after DOM -->
-    <script src="/js/modules/error-reporter.js?v=<%= Time.now.to_i %>"></script>
-    <script src="/js/modules/snackbar.js?v=<%= Time.now.to_i %>"></script>
-    <script src="/js/modules/scroll-to-top.js?v=<%= Time.now.to_i %>"></script>
-    <script src="/js/modules/dom-manager.js?v=<%= Time.now.to_i %>"></script>
-    <script src="/js/modules/event-manager.js?v=<%= Time.now.to_i %>"></script>
-    <script src="/js/modules/analytics-tracker.js?v=<%= Time.now.to_i %>"></script>
-    <script src="/js/modules/field-manager.js?v=<%= Time.now.to_i %>"></script>
-    <script src="/js/modules/mobile-keyboard.js?v=<%= Time.now.to_i %>"></script>
-    <script src="/js/modules/actor-search.js?v=<%= Time.now.to_i %>"></script>
-    <script src="/js/app.js?v=<%= Time.now.to_i %>"></script>
+    <script src="<%= asset_path("/js/modules/error-reporter.js") %>"></script>
+    <script src="<%= asset_path("/js/modules/snackbar.js") %>"></script>
+    <script src="<%= asset_path("/js/modules/scroll-to-top.js") %>"></script>
+    <script src="<%= asset_path("/js/modules/dom-manager.js") %>"></script>
+    <script src="<%= asset_path("/js/modules/event-manager.js") %>"></script>
+    <script src="<%= asset_path("/js/modules/analytics-tracker.js") %>"></script>
+    <script src="<%= asset_path("/js/modules/field-manager.js") %>"></script>
+    <script src="<%= asset_path("/js/modules/mobile-keyboard.js") %>"></script>
+    <script src="<%= asset_path("/js/modules/actor-search.js") %>"></script>
+    <script src="<%= asset_path("/js/app.js") %>"></script>
     
     <!-- Internet Blacksmith Footer Link - JavaScript fallback for ERB rendering issue -->
     <script>

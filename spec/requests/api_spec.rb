@@ -176,12 +176,10 @@ RSpec.describe "API Endpoints", type: :request do
       end
 
       context "without actor ID" do
-        it "handles empty actor ID gracefully" do
+        it "answers 404 because no route matches an empty actor ID" do
           get "/api/actors//movies"
 
-          # With double slash, route may not match as expected
-          # Application handles this gracefully with 200 status
-          expect(last_response.status).to eq(200)
+          expect(last_response.status).to eq(404)
         end
       end
 

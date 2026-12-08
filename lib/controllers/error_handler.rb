@@ -103,8 +103,8 @@ module ErrorHandler
           response_builder = ApiResponseBuilder.new(self)
           halt response_builder.error("Not found", code: 404)
         else
-          status 404
-          send_file File.join(settings.public_folder, "errors", "404.html")
+          # send_file answers 200 unless told otherwise
+          send_file File.join(settings.public_folder, "errors", "404.html"), status: 404
         end
       end
     end

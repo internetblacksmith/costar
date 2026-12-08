@@ -95,7 +95,8 @@ module ErrorHandlerTMDB
   def send_error_page(filename, fallback: nil)
     error_file = File.join(settings.public_folder, "errors", filename)
     if File.exist?(error_file)
-      send_file error_file, type: "text/html"
+      # send_file answers 200 unless told otherwise: keep the status the caller set
+      send_file error_file, type: "text/html", status: response.status
     else
       fallback || "An error occurred"
     end

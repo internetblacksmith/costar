@@ -145,8 +145,6 @@ Dir[File.join(__dir__, "support", "**", "*.rb")].each { |f| require f }
 
 # Load accessibility testing if running accessibility specs
 # Using axe-core-rspec (actively maintained by Deque Systems)
-# Note: axe-core-rspec 4.11.0 produces benign warnings about circular requires and method
-# redefinitions in its chain_mail dependency. These are harmless and don't affect
-# functionality. The warnings are from the gem's internal design and are expected.
-# See: https://github.com/dequelabs/axe-core-gems/issues for details.
+# The gem prints warnings of its own when it loads; see
+# docs/notes/GEM_WARNINGS_EXPLANATION.md.
 require "axe-rspec" if ENV["ACCESSIBILITY_TESTS"] || ARGV.any? { |arg| arg.include?("accessibility") }

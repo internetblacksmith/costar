@@ -687,7 +687,6 @@ kamal app logs | grep -i "cache hit"
 - **Doppler Docs**: https://docs.doppler.com
 - **Sentry Docs**: https://docs.sentry.io
 - **PostHog Docs**: https://posthog.com/docs
-- **Project Guide**: `/home/paolo/projects/kamal_config/DOPPLER_SENTRY_POSTHOG_INTEGRATION.md`
 
 ---
 

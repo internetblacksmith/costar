@@ -176,7 +176,7 @@ The repository should have these workflow files:
 Check deployment workflow:
 
 ```bash
-cd /home/paolo/projects/vps-config/costar
+# from the repository root
 cat .github/workflows/deploy.yml | head -20
 ```
 
@@ -267,7 +267,7 @@ ssh -i ~/.ssh/vps_deploy_key -p 1447 deploy@161.35.165.206 "whoami"
 ### Test 3: Local Docker Build
 
 ```bash
-cd /home/paolo/projects/vps-config/costar
+# from the repository root
 
 # Build image
 docker build -t costar:test .

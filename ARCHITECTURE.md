@@ -844,26 +844,29 @@ end
 
 ### Deployment Configuration
 ```yaml
-# render.yaml
-services:
-  - type: web
-    name: costar
-    env: ruby
-    envVars:
-      - key: RACK_ENV
-        value: production
-      - key: REDIS_URL
-        fromService:
-          type: redis
-          name: costar-redis
-          property: connectionString
+# config/deploy.yml (Kamal)
+service: costar
+servers:
+  web:
+    hosts:
+      - <server>
+    cmd: bundle exec puma -C config/puma.rb
+env:
+  clear:
+    RACK_ENV: production
+  secret:
+    - TMDB_API_KEY
+    - REDIS_URL
+accessories:
+  redis:
+    image: redis:7.4-alpine
 ```
 
 **Infrastructure as Code:**
-- Declarative service definitions
-- Environment-specific configurations
-- Service dependency management
-- Automated deployment pipelines
+- The app runs as a Docker container on a VPS, deployed with Kamal
+- Redis runs as a Kamal accessory on the same private network
+- Secrets come from Doppler at deploy time
+- See [DEPLOYMENT.md](DEPLOYMENT.md) for the full process
 
 ## 🧪 Testing Architecture
 

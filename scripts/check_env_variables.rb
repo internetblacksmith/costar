@@ -201,7 +201,7 @@ class EnvironmentChecker
       puts
     end
 
-    puts "3. After making changes, restart your Render deployment"
+    puts "3. After making changes, redeploy (make deploy)"
     puts "   to pick up the new environment variables."
   end
 

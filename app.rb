@@ -153,7 +153,7 @@ class CoStarApp < Sinatra::Base
   # Health check endpoint
   health_check_endpoint
 
-  # Simple health check for Render's internal monitoring (always returns 200)
+  # Liveness check that never touches Redis or TMDB; also reports the deployed version
   get "/health/simple" do
     content_type :json
     {

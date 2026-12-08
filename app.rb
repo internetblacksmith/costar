@@ -239,11 +239,11 @@ class CoStarApp < Sinatra::Base
     # Build Content Security Policy
     policies = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://*.posthog.com https://browser.sentry-cdn.com", # HTMX from CDN + PostHog + Sentry (with eval for HTMX)
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com", # Allow CSS imports and external styles
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.posthog.com https://browser.sentry-cdn.com", # PostHog + Sentry (eval is needed by HTMX hx-vals "js:" expressions)
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", # Allow CSS imports and external styles
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' https://image.tmdb.org data:", # TMDB images
-      "connect-src 'self' https://api.themoviedb.org https://*.posthog.com https://*.sentry.io https://browser.sentry-cdn.com https://unpkg.com", # API calls + analytics + source maps
+      "connect-src 'self' https://api.themoviedb.org https://*.posthog.com https://*.sentry.io https://browser.sentry-cdn.com", # API calls + analytics + source maps
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'"

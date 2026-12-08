@@ -159,8 +159,8 @@ GitHub Actions runs tests and security scans on every push. Deployment to produc
 - **Puma** web server
 
 ### Frontend
-- **HTMX** for dynamic interactions
-- **ERB** templating
+- **HTMX** 2.x (self-hosted) for dynamic interactions
+- **ERB** templating with HTML auto-escaping
 - **Modular CSS** with ITCSS methodology
 
 ### External Services

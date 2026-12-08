@@ -12,12 +12,32 @@ class APIError < StandardError
 end
 
 # Base TMDB error class
-class TMDBError < APIError; end
+class TMDBError < APIError
+  # Text that is safe to show to a client. The exception message is for the
+  # logs: it can carry upstream or internal detail.
+  def user_message
+    "Movie data is temporarily unavailable. Please try again."
+  end
+
+  # Status to answer the client with. An upstream failure is our problem
+  # (5xx), whatever status TMDB gave us.
+  def client_status
+    503
+  end
+end
 
 # Specific TMDB error types
 class TMDBTimeoutError < TMDBError
   def initialize(message = "TMDB API request timed out")
     super(504, message)
+  end
+
+  def user_message
+    "TMDB took too long to respond. Please try again."
+  end
+
+  def client_status
+    504
   end
 end
 
@@ -36,6 +56,14 @@ end
 class TMDBNotFoundError < TMDBError
   def initialize(message = "Resource not found in TMDB")
     super(404, message)
+  end
+
+  def user_message
+    "Not found"
+  end
+
+  def client_status
+    404
   end
 end
 

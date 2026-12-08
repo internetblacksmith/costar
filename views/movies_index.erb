@@ -135,13 +135,24 @@
         // Replace input with chip
         const chip = document.createElement('div');
         chip.className = 'selected-chip';
-        chip.innerHTML = `
-            <span class="chip-text">${title}</span>
-            <button type="button" class="chip-remove" onclick="removeMovie('${field}')" aria-label="Remove ${title}">
-                <span class="material-icons">close</span>
-            </button>
-        `;
-        
+        // Built node by node: the title comes from TMDB and must never be parsed as HTML
+        const chipText = document.createElement('span');
+        chipText.className = 'chip-text';
+        chipText.textContent = title;
+
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'chip-remove';
+        removeButton.setAttribute('aria-label', 'Remove ' + title);
+        removeButton.addEventListener('click', () => window.removeMovie(field));
+
+        const removeIcon = document.createElement('span');
+        removeIcon.className = 'material-icons';
+        removeIcon.textContent = 'close';
+        removeButton.appendChild(removeIcon);
+
+        chip.append(chipText, removeButton);
+
         // Hide input, show chip
         input.style.display = 'none';
         input.parentNode.insertBefore(chip, input);
@@ -180,24 +191,24 @@
 <% if @movie1_id && @movie2_id %>
 <script>
 // Pre-populate backup fields immediately
-document.getElementById('movie1_id_backup').value = '<%= @movie1_id %>';
-document.getElementById('movie2_id_backup').value = '<%= @movie2_id %>';
+document.getElementById('movie1_id_backup').value = <%== js_string(@movie1_id) %>;
+document.getElementById('movie2_id_backup').value = <%== js_string(@movie2_id) %>;
 <% if @movie1_title %>
-document.getElementById('movie1_title_backup').value = '<%= @movie1_title.gsub("'", "\\'") %>';
+document.getElementById('movie1_title_backup').value = <%== js_string(@movie1_title) %>;
 <% end %>
 <% if @movie2_title %>
-document.getElementById('movie2_title_backup').value = '<%= @movie2_title.gsub("'", "\\'") %>';
+document.getElementById('movie2_title_backup').value = <%== js_string(@movie2_title) %>;
 <% end %>
 
 // Auto-trigger comparison when movie IDs are provided
 document.addEventListener('DOMContentLoaded', function() {
     // Show pills for selected movies
     <% if @movie1_title && @movie1_id %>
-    window.selectMovie('<%= @movie1_id %>', '<%= @movie1_title.gsub("'", "\\'") %>', 'movie1');
+    window.selectMovie(<%== js_string(@movie1_id) %>, <%== js_string(@movie1_title) %>, 'movie1');
     <% end %>
     
     <% if @movie2_title && @movie2_id %>
-    window.selectMovie('<%= @movie2_id %>', '<%= @movie2_title.gsub("'", "\\'") %>', 'movie2');
+    window.selectMovie(<%== js_string(@movie2_id) %>, <%== js_string(@movie2_title) %>, 'movie2');
     <% end %>
     
     // Trigger comparison immediately

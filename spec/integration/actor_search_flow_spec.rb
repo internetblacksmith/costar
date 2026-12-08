@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "cgi"
 
 RSpec.describe "Actor Search Flow Integration", :vcr do
   include Rack::Test::Methods
@@ -25,7 +26,7 @@ RSpec.describe "Actor Search Flow Integration", :vcr do
           expect(html).to include("Known for:")
 
           # Verify onclick handlers are properly formatted
-          expect(html).to match(/selectActor\('\d+', 'Tom Hanks', 'actor1'\)/)
+          expect(CGI.unescapeHTML(html)).to match(/selectActor\("\d+", "Tom Hanks", "actor1"\)/)
         end
 
         # Always verify no hash formatting artifacts
@@ -44,8 +45,7 @@ RSpec.describe "Actor Search Flow Integration", :vcr do
 
         # Verify that Lupita Nyong'o appears if in results
         if html.include?("Lupita Nyong")
-          # The apostrophe escaping is handled by the gsub in the view
-          expect(html).to match(/selectActor\('\d+', 'Lupita Nyong.*o', 'actor2'\)/)
+          expect(CGI.unescapeHTML(html)).to match(/selectActor\("\d+", "Lupita Nyong'o", "actor2"\)/)
           expect(html).to include("Known for:")
         end
       end
@@ -58,8 +58,8 @@ RSpec.describe "Actor Search Flow Integration", :vcr do
 
         html = last_response.body
         unless html.empty? || html.include?("Error") || html.include?("Unexpected")
-          expect(html).to include("'actor1')")
-          expect(html).not_to include("'actor2')")
+          expect(html).to include("&quot;actor1&quot;)")
+          expect(html).not_to include("&quot;actor2&quot;)")
         end
       end
 
@@ -69,8 +69,8 @@ RSpec.describe "Actor Search Flow Integration", :vcr do
 
         html = last_response.body
         unless html.empty? || html.include?("Error") || html.include?("Unexpected")
-          expect(html).to include("'actor2')")
-          expect(html).not_to include("'actor1')")
+          expect(html).to include("&quot;actor2&quot;)")
+          expect(html).not_to include("&quot;actor1&quot;)")
         end
       end
     end

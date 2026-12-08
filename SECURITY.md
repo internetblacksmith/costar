@@ -175,11 +175,11 @@ end
 def build_csp_header
   policies = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://unpkg.com",  # HTMX from CDN
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.posthog.com https://browser.sentry-cdn.com",  # HTMX is self-hosted; eval is needed by hx-vals "js:" expressions
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' https://image.tmdb.org data:",  # TMDB images
-    "connect-src 'self'",
+    "connect-src 'self' https://api.themoviedb.org https://*.posthog.com https://*.sentry.io https://browser.sentry-cdn.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'"
@@ -190,7 +190,8 @@ end
 
 **CSP Protection:**
 - Restricts script sources to prevent XSS
-- Allows necessary external resources (TMDB images, fonts)
+- Allows necessary external resources (TMDB images, fonts, PostHog and Sentry); HTMX is self-hosted so no script CDN is allowed
+- ERB views auto-escape output (`escape_html: true`); `<%== %>` is reserved for trusted markup and `js_string` is used for values embedded in JavaScript
 - Prevents clickjacking with frame-ancestors
 - Restricts form submission targets
 
@@ -414,7 +415,7 @@ bundle exec rubocop        # Code quality and security patterns
 1. **Detection**: Sentry alerts and log monitoring
 2. **Analysis**: Structured logs provide context
 3. **Response**: Rate limiting and blocking capabilities
-4. **Recovery**: Circuit breaker and graceful degradation
+4. **Recovery**: Circuit breaker (fails fast with `TMDBServiceError` while TMDB is down)
 5. **Learning**: Log analysis and pattern identification
 
 ## 📋 Security Checklist

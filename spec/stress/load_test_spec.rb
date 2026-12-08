@@ -4,6 +4,14 @@ require "spec_helper"
 require "concurrent"
 
 RSpec.describe "Load Testing", type: :request do
+  # These specs measure the app under load, not TMDB: answer every upstream call
+  # with an empty result so nothing depends on a recorded cassette.
+  before do
+    stub_request(:get, /api\.themoviedb\.org/)
+      .to_return(status: 200, body: { page: 1, results: [], total_results: 0 }.to_json,
+                 headers: { "Content-Type" => "application/json" })
+  end
+
   describe "Concurrent Request Handling" do
     it "handles multiple simultaneous requests", pending: "Performance test - environment dependent" do
       pool = Concurrent::FixedThreadPool.new(10)

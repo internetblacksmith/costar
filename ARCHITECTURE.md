@@ -42,8 +42,8 @@ CoStar is built with a resilient, layered architecture that emphasizes security,
 │  │ Circuit Breaker │  │   Caching       │  │ Timeline Logic  │ │
 │  └─────────────────┘  └─────────────────┘  └─────────────────┘ │
 │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐ │
-│  │Request Throttler│  │Timeline Builder │  │ Cache Cleaner   │ │
-│  │ Client Limiting │  │ Optimized Render│  │ TTL Cleanup     │ │
+│  │Simple Throttler │  │Timeline Builder │  │ Cache Cleaner   │ │
+│  │ Outbound Limits │  │ Optimized Render│  │ TTL Cleanup     │ │
 │  └─────────────────┘  └─────────────────┘  └─────────────────┘ │
 └─────────────────────────────────────────────────────────────────┘
                                 │
@@ -81,7 +81,9 @@ CoStar is built with a resilient, layered architecture that emphasizes security,
 ```
 
 **Key Features:**
+- HTMX 2.0.11, self-hosted at `public/js/vendor/htmx.min.js` (no CDN)
 - Server-side rendering with dynamic updates
+- ERB output is HTML-escaped by default (`set :erb, escape_html: true`); use `<%== %>` only for deliberate markup and the `js_string` helper for values embedded in JavaScript
 - No JavaScript framework dependencies
 - Progressive enhancement approach
 - SEO-friendly implementation
@@ -275,28 +277,25 @@ end
 - IP-based throttling with development exemptions
 - Custom error responses with retry headers
 
-#### Per-Client Request Throttling
+#### Outbound Request Throttling
 ```ruby
-# lib/services/request_throttler.rb
-class RequestThrottler
-  def initialize(redis_url: ENV.fetch("REDIS_URL", nil))
-    @storage = redis_url ? RedisStorage.new(redis_url) : MemoryStorage.new
-  end
-  
-  def throttle?(client_id, method: "default", limit: 30, window: 60)
-    key = "throttle:#{client_id}:#{method}"
-    count = @storage.increment(key, ttl: window)
-    count > limit
+# lib/services/simple_request_throttler.rb
+class SimpleRequestThrottler
+  DEFAULT_MAX_REQUESTS = 30 # per window, below the TMDB limit of 40 per 10 seconds
+  DEFAULT_WINDOW_SIZE  = 10 # seconds
+
+  def throttle(priority: nil)
+    # Waits (synchronously, no background threads) when the window is full,
+    # then yields
   end
 end
 ```
 
 **Throttling Features:**
-- Per-client request tracking
-- Method-specific rate limits
-- Redis-backed distributed throttling
-- Memory fallback for development
-- Configurable limits and time windows
+- Synchronous, in-process sliding window (no background threads)
+- Limits logical TMDB requests per process; in-request retries are not counted separately, so it reduces but does not guarantee the upstream HTTP rate
+- Priority helpers (`throttle_high_priority` etc.) for labelling only; they do not reorder requests
+- Configurable via `ConfigurationPolicy` (`rate_limiting`) or constructor arguments
 
 #### Input Validation Pipeline
 ```ruby
@@ -393,31 +392,38 @@ end
 class ResilientTMDBClient
   CIRCUIT_BREAKER_THRESHOLD = 5
   CIRCUIT_BREAKER_TIMEOUT = 60
-  CIRCUIT_BREAKER_EXPECTED_ERRORS = [Net::OpenTimeout, Net::HTTPError, TMDBError].freeze
   
-  def initialize(api_key)
-    @api_key = api_key
-    @circuit_breaker = SimpleCircuitBreaker.new(
-      threshold: CIRCUIT_BREAKER_THRESHOLD,
-      timeout: CIRCUIT_BREAKER_TIMEOUT,
-      exceptions: CIRCUIT_BREAKER_EXPECTED_ERRORS
+  TRANSIENT_ERRORS = [TMDBTimeoutError, TMDBServiceError, TMDBRateLimitError].freeze
+
+  def initialize(api_key: nil, cache: nil, circuit_breaker: nil)
+    @circuit_breaker = circuit_breaker || SimpleCircuitBreaker.new(
+      failure_threshold: CIRCUIT_BREAKER_THRESHOLD,
+      recovery_timeout: CIRCUIT_BREAKER_TIMEOUT,
+      expected_errors: TRANSIENT_ERRORS
     )
   end
-  
+
   def request(endpoint, params = {})
     @circuit_breaker.call do
-      execute_with_retry(endpoint, params)
+      with_retries { make_http_request(endpoint, params) }
     end
-  rescue SimpleCircuitBreaker::CircuitOpenError => e
-    handle_circuit_open_error(endpoint, e)
+  rescue SimpleCircuitBreaker::CircuitOpenError
+    handle_circuit_open_error(endpoint) # raises TMDBServiceError
   end
 end
 ```
 
 **Resilience Patterns:**
 - Circuit breaker for automatic failure detection
+- Timeouts, 5xx and 429 responses count towards the breaker; 404 and 401 are definitive answers and do not
+- Only 5xx and 429 responses are retried in-request; a timeout is not, because each attempt can hold a server thread for the full read timeout
+- The breaker is thread-safe and lets a single probe request through when half-open
+- Clients are shown a fixed message (`TMDBError#user_message`) and a 5xx/404 status (`#client_status`); upstream detail stays in the logs
+- Read/write timeouts and network errors are mapped to `TMDBTimeoutError` / `TMDBServiceError`
 - Exponential backoff retry mechanism
-- Graceful degradation with fallback responses
+- When the circuit is open the client raises `TMDBServiceError`; it never returns fallback data
+- `TMDBService` returns (and caches) an empty result only for "not found"; other failures propagate
+- `CacheManager#fetch` does not swallow errors or re-run the block when it fails
 - Performance monitoring and alerting
 
 #### Caching Strategy
@@ -476,29 +482,14 @@ end
 - Algorithmic complexity optimization
 
 #### Request Throttler Service
-```ruby
-# lib/services/request_throttler.rb
-class RequestThrottler
-  def throttle?(client_id, method: "default", limit: 30, window: 60)
-    key = "throttle:#{client_id}:#{method}"
-    count = @storage.increment(key, ttl: window)
-    
-    if count > limit
-      StructuredLogger.warn("Request throttled", client: client_id, method: method, count: count)
-      true
-    else
-      false
-    end
-  end
-end
-```
+`SimpleRequestThrottler` (`lib/services/simple_request_throttler.rb`) is injected into `TMDBService` and
+limits outbound TMDB calls. Inbound per-client rate limiting is handled separately by Rack::Attack
+(see Security Features above).
 
 **Throttling Architecture:**
-- Client identification via IP or session
-- Method-specific rate limits
-- Distributed tracking with Redis
-- Graceful degradation to memory storage
-- Configurable per-endpoint limits
+- Synchronous sliding window of request timestamps guarded by a mutex
+- Blocks the caller until a slot frees up when the limit is reached
+- `status` exposes the current request rate
 
 #### Cache Cleaner Service
 ```ruby
@@ -645,11 +636,12 @@ Request → Cache Check → [HIT: Return Cached] / [MISS: API Call → Process �
 
 ### Error Flow
 ```
-Error Occurrence → Circuit Breaker Check → Fallback Response → Logging → Monitoring Alert
+Error Occurrence → Circuit Breaker Check → Typed Error Raised → Logging → Error Page (real status code)
 ```
 
 **Error Handling:**
-- Graceful degradation strategies
+- Failures propagate as typed errors instead of being masked with fallback data
+- Error pages return their real HTTP status codes
 - User-friendly error messages
 - Comprehensive error logging
 - Real-time monitoring integration
@@ -662,14 +654,14 @@ Error Occurrence → Circuit Breaker Check → Fallback Response → Logging →
   execute_api_request
 end
 rescue SimpleCircuitBreaker::CircuitOpenError
-  return_fallback_response
+  raise TMDBServiceError, "TMDB is temporarily unavailable"
 end
 ```
 
 **Benefits:**
 - Prevents cascade failures
 - Automatic failure detection
-- Graceful degradation
+- Fast, explicit failure while TMDB is down
 - System recovery assistance
 
 ### 2. Repository Pattern

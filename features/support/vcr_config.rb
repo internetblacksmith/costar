@@ -45,7 +45,7 @@ module VCRConfig
       ENV["VCR_ALLOW_HTTP"] = "false"
 
       # Ensure cassettes exist
-      cassette_dir = File.expand_path("../../fixtures/vcr_cassettes", __dir__)
+      cassette_dir = File.expand_path("../fixtures/vcr_cassettes", __dir__)
       unless Dir.exist?(cassette_dir)
         raise "VCR cassette directory not found: #{cassette_dir}. " \
               "Please ensure cassettes are committed to the repository."
@@ -63,7 +63,7 @@ module VCRConfig
       ENV["VCR_ALLOW_HTTP"] ||= "false"
 
       # Create cassette directory if it doesn't exist
-      cassette_dir = File.expand_path("../../fixtures/vcr_cassettes", __dir__)
+      cassette_dir = File.expand_path("../fixtures/vcr_cassettes", __dir__)
       FileUtils.mkdir_p(cassette_dir)
 
       # Show helpful message

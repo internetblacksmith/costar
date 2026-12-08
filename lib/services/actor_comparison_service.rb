@@ -93,21 +93,19 @@ class ActorComparisonService
     }
   end
 
+  # TMDB outages are raised to the caller: a placeholder returned from inside
+  # these cache blocks would be stored and served as if it were real data.
   def get_cached_actor_name(actor_id)
     @cache_manager.cache_actor_name(actor_id) do
       actor_details = @tmdb_service.get_actor_details(actor_id)
+      raise ValidationError, "Actor not found" unless actor_details
+
       actor_details.name || "Unknown Actor"
-    rescue TMDBError => e
-      handle_tmdb_error(e, "getting actor name")
-      "Unknown Actor"
     end
   end
 
   def fetch_profile_from_tmdb(actor_id)
     @tmdb_service.get_actor_profile(actor_id)
-  rescue TMDBError => e
-    handle_tmdb_error(e, "getting profile")
-    { profile_path: nil }
   end
 
   def build_timeline_data(movies_data, actor1_name, actor2_name)
@@ -142,14 +140,5 @@ class ActorComparisonService
     elsif profile_data.is_a?(Hash)
       profile_data[:profile_path] || profile_data["profile_path"]
     end
-  end
-
-  def handle_tmdb_error(error, operation)
-    StructuredLogger.error("ActorComparisonService Error",
-                           type: "service_error",
-                           service: "actor_comparison",
-                           operation: operation,
-                           error: error.message,
-                           error_class: error.class.name)
   end
 end

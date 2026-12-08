@@ -8,11 +8,10 @@ require_relative "../config/request_context"
 module ErrorHandler
   def self.included(base)
     base.extend(ClassMethods)
+    base.include(InstanceMethods)
   end
 
   module ClassMethods
-    include ErrorHandlerTMDB
-
     def setup_error_handlers
       setup_api_error_handler
       setup_validation_error_handler
@@ -103,8 +102,8 @@ module ErrorHandler
           response_builder = ApiResponseBuilder.new(self)
           halt response_builder.error("Not found", code: 404)
         else
-          status 404
-          send_file File.join(settings.public_folder, "errors", "404.html")
+          # send_file answers 200 unless told otherwise
+          send_file File.join(settings.public_folder, "errors", "404.html"), status: 404
         end
       end
     end
@@ -115,6 +114,12 @@ module ErrorHandler
         handle_server_error(error)
       end
     end
+  end
+
+  # The error blocks above run on the app instance, so that is where the
+  # handlers they call have to live.
+  module InstanceMethods
+    include ErrorHandlerTMDB
 
     private
 
@@ -140,7 +145,7 @@ module ErrorHandler
 
       if request.xhr? || request.content_type&.include?("application/json")
         response_builder = ApiResponseBuilder.new(self)
-        code = error.respond_to?(:code) ? error.code : 500
+        code = error.respond_to?(:client_status) ? error.client_status : 500
         halt response_builder.error("Service temporarily unavailable",
                                     code: code,
                                     details: { message: "Please try again later", fallback: true })

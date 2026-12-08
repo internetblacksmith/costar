@@ -42,15 +42,23 @@ class DOMManager {
         }
     }
 
+    // Escape text for use in the HTML strings built below (element content and
+    // quoted attribute values). Names come from TMDB and are not trusted.
+    static escapeHTML(value) {
+        const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+        return String(value ?? '').replace(/[&<>"']/g, (char) => entities[char]);
+    }
+
     // Create actor chip HTML (wrapped in search-input-field to preserve label + layout height)
     static createChipHTML(field, actorName) {
         const labelText = field === 'actor1' ? 'First Actor' : 'Second Actor';
+        const safeName = DOMManager.escapeHTML(actorName);
         return `
             <div class="search-input-field">
                 <label class="field-label">${labelText}</label>
                 <div class="selected-actor-chip" data-field="${field}">
-                    <span class="chip-text">${actorName}</span>
-                    <button type="button" class="chip-remove" onclick="window.actorSearch.removeActor('${field}')" aria-label="Remove ${actorName}">
+                    <span class="chip-text">${safeName}</span>
+                    <button type="button" class="chip-remove" onclick="window.actorSearch.removeActor('${field}')" aria-label="Remove ${safeName}">
                         <span class="material-icons">cancel</span>
                     </button>
                 </div>
@@ -82,8 +90,8 @@ class DOMManager {
     // Create hidden input HTML
     static createHiddenInputs(field, actorId = '', actorName = '') {
         return `
-            <input type="hidden" id="${field}_id" name="${field}_id" value="${actorId}">
-            <input type="hidden" id="${field}_name" name="${field}_name" value="${actorName}">
+            <input type="hidden" id="${field}_id" name="${field}_id" value="${DOMManager.escapeHTML(actorId)}">
+            <input type="hidden" id="${field}_name" name="${field}_name" value="${DOMManager.escapeHTML(actorName)}">
         `;
     }
 

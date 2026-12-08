@@ -11,6 +11,9 @@ require_relative "../dto/search_results_dto"
 require_relative "../dto/movie_search_results_dto"
 
 # High-level service for interacting with The Movie Database API
+#
+# A TMDB "not found" is a real answer and is returned (and cached) as an empty result.
+# Every other failure is raised as a TMDBError so that an outage is never cached as data.
 class TMDBService
   include ErrorHandlerModule
 
@@ -126,21 +129,8 @@ class TMDBService
       # Return raw API response for DTO conversion
       data
     end
-  rescue TMDBError => e
-    handle_service_error(e, "search_actors")
+  rescue TMDBNotFoundError
     { "results" => [] }
-  end
-
-  def handle_service_error(error, method_name)
-    StructuredLogger.error("TMDBService Error",
-                           type: "service_error",
-                           service: "tmdb",
-                           method: method_name,
-                           error: error.message,
-                           error_class: error.class.name,
-                           circuit_breaker_status: circuit_breaker_status)
-
-    Sentry.capture_exception(error) if defined?(Sentry)
   end
 
   def fetch_movies_from_api(actor_id)
@@ -159,8 +149,7 @@ class TMDBService
       # Process and return movie data
       TMDBDataProcessor.process_movie_credits(data)
     end
-  rescue TMDBError => e
-    handle_service_error(e, "get_actor_movies")
+  rescue TMDBNotFoundError
     []
   end
 
@@ -180,18 +169,8 @@ class TMDBService
       # Return raw API response for DTO conversion
       data
     end
-  rescue TMDBError => e
-    handle_service_error(e, "get_actor_profile")
+  rescue TMDBNotFoundError
     nil
-  end
-
-  def default_actor_profile(actor_id)
-    {
-      id: actor_id.to_i,
-      name: "Unknown Actor",
-      biography: "",
-      profile_path: nil
-    }
   end
 
   def log_api_call(endpoint, duration)
@@ -213,8 +192,7 @@ class TMDBService
       # Return raw API response for DTO conversion
       data
     end
-  rescue TMDBError => e
-    handle_service_error(e, "search_movies")
+  rescue TMDBNotFoundError
     { "results" => [] }
   end
 
@@ -234,8 +212,7 @@ class TMDBService
       # Process and return cast data (actors only)
       process_movie_cast(data)
     end
-  rescue TMDBError => e
-    handle_service_error(e, "get_movie_cast")
+  rescue TMDBNotFoundError
     []
   end
 
@@ -255,8 +232,7 @@ class TMDBService
       # Return raw API response for DTO conversion
       data
     end
-  rescue TMDBError => e
-    handle_service_error(e, "get_movie_details")
+  rescue TMDBNotFoundError
     nil
   end
 

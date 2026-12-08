@@ -59,7 +59,7 @@ class ApiHandlers
     rescue TMDBError => e
       handle_api_error(e, "search_actors")
       # Return the error HTML directly
-      render_search_error(e.message)
+      render_search_error(e.user_message)
     rescue StandardError => e
       handle_unexpected_error(e, "search_actors")
       # Return the error HTML directly
@@ -89,7 +89,7 @@ class ApiHandlers
       render_actor_movies_json(@app, movies)
     rescue TMDBError => e
       handle_api_error_with_context(e, "fetch_actor_movies", actor_id: validation.actor_id)
-      render_json_error(@app, e.code, e.message)
+      render_json_error(@app, e.client_status, e.user_message)
     rescue StandardError => e
       handle_unexpected_error_with_context(e, "fetch_actor_movies", actor_id: validation.actor_id)
       render_json_error(@app, 500, "Failed to get actor movies")
@@ -130,7 +130,7 @@ class ApiHandlers
       render_comparison_error(e.message)
     rescue TMDBError => e
       handle_api_error_with_context(e, "compare_actors", validation: validation)
-      render_comparison_error("API Error: #{e.message}")
+      render_comparison_error(e.user_message)
     rescue StandardError => e
       handle_unexpected_error_with_context(e, "compare_actors", validation: validation)
       render_comparison_error("Failed to compare actors. Please try again.")
@@ -170,7 +170,7 @@ class ApiHandlers
     rescue TMDBError => e
       handle_api_error(e, "search_movies")
       # Return the error HTML directly
-      render_search_error(e.message)
+      render_search_error(e.user_message)
     rescue StandardError => e
       handle_unexpected_error(e, "search_movies")
       # Return the error HTML directly
@@ -200,7 +200,7 @@ class ApiHandlers
       render_movie_cast_json(@app, cast)
     rescue TMDBError => e
       handle_api_error_with_context(e, "fetch_movie_cast", movie_id: validation.movie_id)
-      render_json_error(@app, e.code, e.message)
+      render_json_error(@app, e.client_status, e.user_message)
     rescue StandardError => e
       handle_unexpected_error_with_context(e, "fetch_movie_cast", movie_id: validation.movie_id)
       render_json_error(@app, 500, "Failed to get movie cast")
@@ -241,7 +241,7 @@ class ApiHandlers
       render_comparison_error(e.message)
     rescue TMDBError => e
       handle_api_error_with_context(e, "compare_movies", validation: validation)
-      render_comparison_error("API Error: #{e.message}")
+      render_comparison_error(e.user_message)
     rescue StandardError => e
       handle_unexpected_error_with_context(e, "compare_movies", validation: validation)
       render_comparison_error("Failed to compare movies. Please try again.")

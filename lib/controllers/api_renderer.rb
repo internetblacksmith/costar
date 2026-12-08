@@ -80,7 +80,7 @@ module ApiRenderer
   # @return [String] Rendered error HTML
   #
   def render_search_error(message)
-    "<div class=\"suggestion-item\"><strong>❌ Search Error</strong><br><small>#{message}</small></div>"
+    "<div class=\"suggestion-item\"><strong>❌ Search Error</strong><br><small>#{escape(message)}</small></div>"
   end
 
   ##
@@ -100,7 +100,7 @@ module ApiRenderer
   # @return [String] Rendered error HTML
   #
   def render_validation_errors(errors)
-    error_list = errors.join(", ")
+    error_list = escape(errors.join(", "))
     "<div class=\"error\">Validation Error: #{error_list}</div>"
   end
 
@@ -112,7 +112,7 @@ module ApiRenderer
   #
   def render_validation_errors_with_400(errors)
     @app.status 400
-    error_list = errors.join(", ")
+    error_list = escape(errors.join(", "))
     "<div class=\"error\">Validation Error: #{error_list}</div>"
   end
 
@@ -205,7 +205,7 @@ module ApiRenderer
   # @return [String] Rendered error HTML
   #
   def render_comparison_error(message)
-    "<div class=\"error\">#{message}</div>"
+    "<div class=\"error\">#{escape(message)}</div>"
   end
 
   ##
@@ -438,5 +438,10 @@ module ApiRenderer
     return [] unless cast
 
     cast.map { |actor| actor.respond_to?(:to_h) ? actor.to_h : actor }
+  end
+
+  # Messages can carry user input or upstream error text: never emit them as markup.
+  def escape(text)
+    Rack::Utils.escape_html(text.to_s)
   end
 end

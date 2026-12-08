@@ -84,15 +84,6 @@ class MovieComparisonService
         year: nil
       }
     end
-  rescue TMDBError => e
-    handle_tmdb_error(e, "getting movie details")
-    {
-      id: movie_id,
-      title: provided_title || "Unknown Movie",
-      poster_path: nil,
-      release_date: nil,
-      year: nil
-    }
   end
 
   def find_shared_actors(movie1_cast, movie2_cast)
@@ -154,14 +145,5 @@ class MovieComparisonService
       movie2_cast: cast_data[:movie2],
       shared_actors: shared_actors
     }
-  end
-
-  def handle_tmdb_error(error, operation)
-    StructuredLogger.error("MovieComparisonService Error",
-                           type: "service_error",
-                           service: "movie_comparison",
-                           operation: operation,
-                           error: error.message,
-                           error_class: error.class.name)
   end
 end

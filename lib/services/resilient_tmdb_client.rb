@@ -4,18 +4,26 @@ require "net/http"
 require "uri"
 require "json"
 require "timeout"
+require "socket"
+require "openssl"
 require_relative "simple_circuit_breaker"
 require_relative "../config/logger"
 require_relative "../config/errors"
 require_relative "performance_monitor"
-require_relative "tmdb_fallback_provider"
 
 # Resilient TMDB API client with circuit breaker and retry mechanisms
 class ResilientTMDBClient
   # Circuit breaker configuration defaults
   CIRCUIT_BREAKER_THRESHOLD = 5      # Number of failures before opening
   CIRCUIT_BREAKER_TIMEOUT = 60       # Seconds before trying again
-  CIRCUIT_BREAKER_EXPECTED_ERRORS = [Net::OpenTimeout, Net::HTTPError, TMDBError].freeze
+  # Only failures that say TMDB itself is unhealthy may trip the breaker.
+  # A 404 or 401 is a definitive answer about one request, not an outage.
+  TRANSIENT_ERRORS = [TMDBTimeoutError, TMDBServiceError, TMDBRateLimitError].freeze
+  # Retried in-request. Timeouts are left out on purpose: every attempt can
+  # hold a server thread for the whole read timeout.
+  RETRYABLE_ERRORS = [TMDBServiceError, TMDBRateLimitError].freeze
+  NETWORK_ERRORS = [SocketError, SystemCallError, OpenSSL::SSL::SSLError, EOFError, IOError].freeze
+  TIMEOUT_ERRORS = [Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout].freeze
 
   # Retry configuration
   MAX_RETRIES = 3
@@ -38,7 +46,7 @@ class ResilientTMDBClient
     @circuit_breaker = circuit_breaker || SimpleCircuitBreaker.new(
       failure_threshold: threshold,
       recovery_timeout: CIRCUIT_BREAKER_TIMEOUT,
-      expected_errors: CIRCUIT_BREAKER_EXPECTED_ERRORS
+      expected_errors: TRANSIENT_ERRORS
     )
 
     configure_timeouts
@@ -57,16 +65,15 @@ class ResilientTMDBClient
         end
       end
     end
-  rescue SimpleCircuitBreaker::CircuitOpenError => e
-    handle_circuit_open_error(endpoint, e)
-  rescue TMDBError => e
-    # TMDBError is expected and should be handled by circuit breaker
-    # If we get here, circuit breaker has already recorded the failure and re-raised
-    raise e
+  rescue SimpleCircuitBreaker::CircuitOpenError
+    handle_circuit_open_error(endpoint)
+  rescue TMDBError
+    # Already typed, logged, and counted by the circuit breaker where relevant
+    raise
   rescue StandardError => e
-    # Only handle truly unexpected errors (not timeout/HTTP errors which become TMDBError)
-    handle_unexpected_error(endpoint, e) unless @test_mode
-    raise e if @test_mode
+    raise if @test_mode
+
+    handle_unexpected_error(endpoint, e)
   end
 
   def healthy?
@@ -102,7 +109,7 @@ class ResilientTMDBClient
     retries = 0
     begin
       yield
-    rescue Net::OpenTimeout, Net::HTTPError, TMDBError => e
+    rescue *RETRYABLE_ERRORS => e
       retries += 1
       raise e unless retries < MAX_RETRIES
 
@@ -127,10 +134,14 @@ class ResilientTMDBClient
 
     log_successful_request(endpoint, duration, response)
     parse_response(response)
-  rescue Net::OpenTimeout => e
+  rescue *TIMEOUT_ERRORS => e
     duration = (Time.now - start_time) * 1000
     log_request_error(endpoint, e, duration, "timeout")
     raise TMDBTimeoutError, "Request timeout: #{e.message}"
+  rescue *NETWORK_ERRORS => e
+    duration = (Time.now - start_time) * 1000
+    log_request_error(endpoint, e, duration, "network_error")
+    raise TMDBServiceError, "Network error: #{e.message}"
   rescue Net::HTTPError => e
     duration = (Time.now - start_time) * 1000
     log_request_error(endpoint, e, duration, "http_error")
@@ -180,7 +191,7 @@ class ResilientTMDBClient
       raise TMDBNotFoundError, "Resource not found"
     when 429
       raise TMDBRateLimitError, "Rate limit exceeded"
-    when 500, 502, 503, 504
+    when 500..599
       raise TMDBServiceError, "TMDB service error: #{response.code}"
     else
       raise TMDBError.new(response.code.to_i, "HTTP error: #{response.code} #{response.message}")
@@ -213,15 +224,15 @@ class ResilientTMDBClient
     PerformanceMonitor.track_api_performance("tmdb", endpoint, duration, success: false, error: error)
   end
 
-  def handle_circuit_open_error(endpoint, _error)
+  def handle_circuit_open_error(endpoint)
     StructuredLogger.warn("TMDB Circuit Breaker Open",
                           type: "circuit_breaker",
                           endpoint: endpoint,
                           state: "open",
                           failure_count: @circuit_breaker.failure_count)
 
-    # Return cached data if available, otherwise return graceful degradation
-    provide_fallback_response(endpoint)
+    # Fail loudly: callers must be able to tell an outage from real, cacheable data
+    raise TMDBServiceError, "TMDB is temporarily unavailable"
   end
 
   def handle_unexpected_error(endpoint, error)
@@ -234,35 +245,6 @@ class ResilientTMDBClient
 
     Sentry.capture_exception(error) if defined?(Sentry)
 
-    # Return fallback response for unexpected errors
-    provide_fallback_response(endpoint)
-  end
-
-  def provide_fallback_response(endpoint)
-    # Try to get cached data first
-    cache_key = "fallback_#{endpoint.gsub("/", "_")}"
-    cached_data = Cache.get(cache_key)
-
-    if cached_data
-      StructuredLogger.info("TMDB Fallback Cache Hit",
-                            type: "fallback",
-                            endpoint: endpoint,
-                            source: "cache")
-      return cached_data
-    end
-
-    # Return appropriate empty response based on endpoint
-    fallback_data = generate_fallback_data(endpoint)
-
-    StructuredLogger.info("TMDB Fallback Generated",
-                          type: "fallback",
-                          endpoint: endpoint,
-                          source: "generated")
-
-    fallback_data
-  end
-
-  def generate_fallback_data(endpoint)
-    TMDBFallbackProvider.for_endpoint(endpoint)
+    raise TMDBServiceError, "Unexpected TMDB client error: #{error.class.name}"
   end
 end

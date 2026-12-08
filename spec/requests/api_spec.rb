@@ -78,7 +78,7 @@ RSpec.describe "API Endpoints", type: :request do
           get "/api/actors/search", { q: "Leonardo", field: "actor2" }
 
           expect(last_response.status).to eq(200)
-          expect(last_response.body).to include("'actor2'")
+          expect(last_response.body).to include("&quot;actor2&quot;)")
         end
 
         it "properly displays known_for information", vcr: { cassette_name: "actor_search_leonardo_known_for" } do
@@ -176,12 +176,10 @@ RSpec.describe "API Endpoints", type: :request do
       end
 
       context "without actor ID" do
-        it "handles empty actor ID gracefully" do
+        it "answers 404 because no route matches an empty actor ID" do
           get "/api/actors//movies"
 
-          # With double slash, route may not match as expected
-          # Application handles this gracefully with 200 status
-          expect(last_response.status).to eq(200)
+          expect(last_response.status).to eq(404)
         end
       end
 

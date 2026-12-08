@@ -26,7 +26,6 @@ require_relative "lib/middleware/request_context_middleware"
 require_relative "lib/middleware/performance_headers"
 require_relative "lib/services/cache_key_builder"
 require_relative "lib/services/cache_manager"
-require_relative "lib/services/tmdb_client"
 require_relative "lib/services/tmdb_data_processor"
 require_relative "lib/services/tmdb_service"
 require_relative "lib/services/timeline_builder"
@@ -58,6 +57,10 @@ class CoStarApp < Sinatra::Base
 
     set :public_folder, "public"
     set :views, "views"
+
+    # Escape everything written with <%= %>; deliberate markup uses <%== %>.
+    # Needs erubi: Tilt's stdlib ERB template ignores this option.
+    set :erb, escape_html: true
 
     # Configure sessions with proper secret
     enable :sessions
@@ -220,19 +223,18 @@ class CoStarApp < Sinatra::Base
     erb :movies_index
   end
 
-  # Design prototype templates index
-  get "/templates" do
-    send_file File.join(settings.public_folder, "prototypes", "index.html")
-  end
-
-  (1..5).each do |n|
-    get "/#{n}" do
-      send_file File.join(settings.public_folder, "prototypes", "#{n}.html")
-    end
-  end
-
   # API endpoints
   api_routes
+
+  helpers do
+    # A value as a JavaScript string literal (quotes included) that is safe
+    # inside an inline <script> block. In an HTML attribute such as onclick,
+    # output it with <%= %> so the quotes are HTML-escaped as well.
+    # Invalid byte sequences are dropped: JSON.generate would raise on them.
+    def js_string(value)
+      JSON.generate(value.to_s.scrub("")).gsub(/[<>&\u2028\u2029]/) { |char| format("\\u%04x", char.ord) }
+    end
+  end
 
   private
 
@@ -240,11 +242,11 @@ class CoStarApp < Sinatra::Base
     # Build Content Security Policy
     policies = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://*.posthog.com https://browser.sentry-cdn.com", # HTMX from CDN + PostHog + Sentry (with eval for HTMX)
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com", # Allow CSS imports and external styles
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.posthog.com https://browser.sentry-cdn.com", # PostHog + Sentry (eval is needed by HTMX hx-vals "js:" expressions)
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", # Allow CSS imports and external styles
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' https://image.tmdb.org data:", # TMDB images
-      "connect-src 'self' https://api.themoviedb.org https://*.posthog.com https://*.sentry.io https://browser.sentry-cdn.com https://unpkg.com", # API calls + analytics + source maps
+      "connect-src 'self' https://api.themoviedb.org https://*.posthog.com https://*.sentry.io https://browser.sentry-cdn.com", # API calls + analytics + source maps
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'"

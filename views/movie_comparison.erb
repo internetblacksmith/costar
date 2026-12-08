@@ -274,8 +274,8 @@ function toggleMovieCastView() {
 }
 
 function shareMovieComparison() {
-    const movie1Id = '<%= @movie1[:id] %>';
-    const movie2Id = '<%= @movie2[:id] %>';
+    const movie1Id = <%== js_string(@movie1[:id]) %>;
+    const movie2Id = <%== js_string(@movie2[:id]) %>;
 
     const shareUrl = `${window.location.origin}/movies?movie1_id=${movie1Id}&movie2_id=${movie2Id}`;
 

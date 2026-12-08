@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="/css/main.css?v=<%= Time.now.to_i %>">
     
     <!-- Scripts -->
-    <script src="https://unpkg.com/htmx.org@1.9.6"></script>
+    <script src="/js/vendor/htmx.min.js"></script>
     
     <% if ENV['SENTRY_DSN'] %>
     <!-- Sentry Error Tracking for Frontend -->
@@ -23,8 +23,8 @@
     <script>
       if (typeof Sentry !== 'undefined') {
         Sentry.init({
-          dsn: '<%= ENV['SENTRY_DSN'] %>',
-          environment: '<%= ENV['RACK_ENV'] || 'development' %>',
+          dsn: <%== js_string(ENV['SENTRY_DSN']) %>,
+          environment: <%== js_string(ENV['RACK_ENV'] || 'development') %>,
           tracesSampleRate: 0.1,
           beforeSend(event, hint) {
             // Filter out errors from browser extensions
@@ -56,16 +56,16 @@
     <% if ENV['POSTHOG_API_KEY'] && ENV['RACK_ENV'] != 'development' %>
     <script>
         !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]);t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
-        posthog.init('<%= ENV['POSTHOG_API_KEY'] %>', {
-            api_host: '<%= ENV['POSTHOG_HOST'] || 'https://app.posthog.com' %>',
+        posthog.init(<%== js_string(ENV['POSTHOG_API_KEY']) %>, {
+            api_host: <%== js_string(ENV['POSTHOG_HOST'] || 'https://app.posthog.com') %>,
             person_profiles: 'identified_only',
             cross_subdomain_cookie: false,
             secure_cookie: true,
-            cookie_domain: '<%= request.host %>',
+            cookie_domain: <%== js_string(request.host) %>,
             loaded: function(posthog) {
                 if (typeof document !== 'undefined') {
                     posthog.set_config({
-                        cookie_domain: '<%= request.host %>'
+                        cookie_domain: <%== js_string(request.host) %>
                     });
                 }
             }
@@ -107,7 +107,7 @@
             </nav>
         </header>
         
-        <%= yield %>
+        <%== yield %>
         
         <footer>
             <div class="tmdb-attribution">

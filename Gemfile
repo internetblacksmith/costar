@@ -18,6 +18,7 @@ ruby ">= 4.0.0"
 gem "activesupport", "8.1.4.1" # For cache and notifications
 gem "connection_pool", "3.0.3" # Redis connection pooling
 gem "dotenv", "3.2.0" # Environment variable loading (fallback)
+gem "erubi", "1.13.1" # ERB engine with HTML auto-escaping
 gem "json", "3.2.0" # JSON parsing
 gem "logger", "1.7.0" # Logging
 gem "net-http", "0.10.0" # HTTP client

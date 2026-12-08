@@ -1,7 +1,7 @@
 <% if movies && movies.any? %>
     <% movies.each do |movie| %>
         <div class="suggestion-item" 
-             onclick="selectMovie('<%= movie[:id] %>', '<%= movie[:title].gsub("'", "\\'") %>', '<%= field %>')">
+             onclick="selectMovie(<%= js_string(movie[:id]) %>, <%= js_string(movie[:title]) %>, <%= js_string(field) %>)">
             <strong><%= movie[:title] %></strong>
             <% if movie[:year] %>
                 <span class="year">(<%= movie[:year] %>)</span>

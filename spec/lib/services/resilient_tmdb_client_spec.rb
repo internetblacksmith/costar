@@ -17,6 +17,13 @@ RSpec.describe ResilientTMDBClient do
 
     # Force test_mode to false for these specific tests
     client.instance_variable_set(:@test_mode, false)
+
+    # spec_helper stubs retries and the circuit breaker out for every non-VCR
+    # example. This file is where they are tested, so use the real ones here
+    # (with sleep stubbed so backoff does not slow the suite down).
+    allow_any_instance_of(SimpleCircuitBreaker).to receive(:call).and_call_original
+    allow_any_instance_of(described_class).to receive(:with_retries).and_call_original
+    allow(client).to receive(:sleep)
   end
 
   describe "#initialize" do
@@ -73,11 +80,10 @@ RSpec.describe ResilientTMDBClient do
     end
 
     context "with API timeouts" do
-      it "retries failed requests with exponential backoff" do
+      it "raises a TMDBTimeoutError" do
         stub_request(:get, /api\.themoviedb\.org/)
           .to_timeout
 
-        # Should raise TMDBTimeoutError after all retries are exhausted
         expect { client.request("test") }.to raise_error(TMDBTimeoutError, /Request timeout/)
       end
 
@@ -92,7 +98,7 @@ RSpec.describe ResilientTMDBClient do
             error_type: "timeout",
             endpoint: "test"
           )
-        )
+        ).at_least(:once)
 
         expect { client.request("test") }.to raise_error(TMDBTimeoutError, /Request timeout/)
       end
@@ -131,64 +137,57 @@ RSpec.describe ResilientTMDBClient do
       end
     end
 
-    context "circuit breaker behavior" do
-      it "provides fallback responses when circuit is open" do
-        # Force circuit open by stubbing the circuit breaker
-        circuit_breaker = client.instance_variable_get(:@circuit_breaker)
-        allow(circuit_breaker).to receive(:call).and_raise(SimpleCircuitBreaker::CircuitOpenError)
+    context "when the connection fails after it is opened" do
+      before { allow(client).to receive(:sleep) }
 
-        result = client.request("search/person")
+      it "turns a read timeout into a TMDBTimeoutError" do
+        stub_request(:get, /api\.themoviedb\.org/).to_raise(Net::ReadTimeout)
 
-        expect(result).to include("results" => [])
+        expect { client.request("search/person") }.to raise_error(TMDBTimeoutError)
+      end
+
+      it "turns a refused connection into a TMDBServiceError" do
+        stub_request(:get, /api\.themoviedb\.org/).to_raise(Errno::ECONNREFUSED)
+
+        expect { client.request("search/person") }.to raise_error(TMDBServiceError, /Network error/)
+      end
+
+      it "counts network failures towards the circuit breaker" do
+        stub_request(:get, /api\.themoviedb\.org/).to_raise(Net::ReadTimeout)
+
+        expect { client.request("search/person") }.to raise_error(TMDBTimeoutError)
+        expect(client.circuit_breaker_status[:failure_count]).to eq(1)
       end
     end
 
-    context "fallback data generation" do
-      before do
-        # Force circuit breaker to be open to trigger fallback responses
+    context "circuit breaker behavior" do
+      it "raises instead of fabricating data when the circuit is open" do
         circuit_breaker = client.instance_variable_get(:@circuit_breaker)
         allow(circuit_breaker).to receive(:call).and_raise(SimpleCircuitBreaker::CircuitOpenError)
+
+        expect { client.request("search/person") }.to raise_error(TMDBServiceError, /temporarily unavailable/)
       end
 
-      it "generates appropriate fallback for search endpoints" do
-        result = client.request("search/person")
+      it "does not count a 404 as a failure" do
+        stub_request(:get, /api\.themoviedb\.org/).to_return(status: 404, body: "Not Found")
 
-        expect(result).to include(
-          "results" => [],
-          "total_results" => 0,
-          "total_pages" => 0,
-          "page" => 1
-        )
+        10.times do
+          expect { client.request("person/999999999") }.to raise_error(TMDBNotFoundError)
+        end
+
+        expect(client.circuit_breaker_status).to include(state: "closed", failure_count: 0)
+        expect(client).to be_healthy
       end
 
-      it "generates appropriate fallback for movie credits" do
-        result = client.request("person/123/movie_credits")
+      it "opens after repeated server errors" do
+        allow(client).to receive(:sleep)
+        stub_request(:get, /api\.themoviedb\.org/).to_return(status: 503)
 
-        expect(result).to include(
-          "cast" => [],
-          "crew" => [],
-          "id" => 0
-        )
-      end
+        ResilientTMDBClient::CIRCUIT_BREAKER_THRESHOLD.times do
+          expect { client.request("search/person") }.to raise_error(TMDBServiceError)
+        end
 
-      it "generates appropriate fallback for person profile" do
-        result = client.request("person/123")
-
-        expect(result).to include(
-          "id" => 0,
-          "name" => "Unknown Actor",
-          "biography" => "",
-          "profile_path" => nil
-        )
-      end
-
-      it "generates generic fallback for unknown endpoints" do
-        result = client.request("unknown/endpoint")
-
-        expect(result).to include(
-          "error" => "Service temporarily unavailable",
-          "fallback" => true
-        )
+        expect(client).not_to be_healthy
       end
     end
   end
@@ -205,8 +204,43 @@ RSpec.describe ResilientTMDBClient do
       # Should retry and then raise error after all retries exhausted
       expect { client.request("test") }.to raise_error(TMDBServiceError, /TMDB service error/)
 
-      # Verify that multiple HTTP requests were made (at least more than 1)
-      expect(a_request(:get, /api\.themoviedb\.org/)).to have_been_made.at_least_once
+      expect(a_request(:get, /api\.themoviedb\.org/)).to have_been_made.times(ResilientTMDBClient::MAX_RETRIES)
+    end
+
+    it "does not retry a 404, which is a definitive answer" do
+      allow(client).to receive(:sleep)
+      stub_request(:get, /api\.themoviedb\.org/).to_return(status: 404, body: "Not Found")
+
+      expect { client.request("person/999999999") }.to raise_error(TMDBNotFoundError)
+
+      expect(client).not_to have_received(:sleep)
+      expect(a_request(:get, /api\.themoviedb\.org/)).to have_been_made.once
+    end
+
+    it "does not retry a timeout, which already held the request for the full timeout" do
+      stub_request(:get, /api\.themoviedb\.org/).to_timeout
+
+      expect { client.request("search/person") }.to raise_error(TMDBTimeoutError)
+
+      expect(a_request(:get, /api\.themoviedb\.org/)).to have_been_made.once
+      expect(client.circuit_breaker_status[:failure_count]).to eq(1)
+    end
+
+    it "treats any 5xx status as a transient service error" do
+      stub_request(:get, /api\.themoviedb\.org/).to_return(status: 501)
+
+      expect { client.request("search/person") }.to raise_error(TMDBServiceError)
+
+      expect(a_request(:get, /api\.themoviedb\.org/)).to have_been_made.times(ResilientTMDBClient::MAX_RETRIES)
+      expect(client.circuit_breaker_status[:failure_count]).to eq(1)
+    end
+
+    it "does not retry an authentication failure" do
+      stub_request(:get, /api\.themoviedb\.org/).to_return(status: 401, body: "Unauthorized")
+
+      expect { client.request("search/person") }.to raise_error(TMDBAuthError)
+
+      expect(a_request(:get, /api\.themoviedb\.org/)).to have_been_made.once
     end
   end
 

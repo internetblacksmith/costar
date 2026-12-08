@@ -15,13 +15,13 @@
             </div>
 
             <div class="search-form">
-                <%= erb :'partials/_search_field', locals: { 
+                <%== erb :'partials/_search_field', locals: { 
                     field: 'actor1', 
                     label: 'First Actor', 
                     suggestion_id: '1'
                 } %>
                 
-                <%= erb :'partials/_search_field', locals: { 
+                <%== erb :'partials/_search_field', locals: { 
                     field: 'actor2', 
                     label: 'Second Actor', 
                     suggestion_id: '2'
@@ -87,13 +87,13 @@
 <% if @actor1_id && @actor2_id %>
 <script>
 // Pre-populate backup fields immediately
-document.getElementById('actor1_id_backup').value = '<%= @actor1_id %>';
-document.getElementById('actor2_id_backup').value = '<%= @actor2_id %>';
+document.getElementById('actor1_id_backup').value = <%== js_string(@actor1_id) %>;
+document.getElementById('actor2_id_backup').value = <%== js_string(@actor2_id) %>;
 <% if @actor1_name %>
-document.getElementById('actor1_name_backup').value = '<%= @actor1_name.gsub("'", "\\'") %>';
+document.getElementById('actor1_name_backup').value = <%== js_string(@actor1_name) %>;
 <% end %>
 <% if @actor2_name %>
-document.getElementById('actor2_name_backup').value = '<%= @actor2_name.gsub("'", "\\'") %>';
+document.getElementById('actor2_name_backup').value = <%== js_string(@actor2_name) %>;
 <% end %>
 
 // Auto-trigger comparison when actor IDs are provided
@@ -107,11 +107,11 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Show pills for selected actors
         <% if @actor1_name && @actor1_id %>
-        window.actorSearch.selectActor('<%= @actor1_id %>', '<%= @actor1_name.gsub("'", "\\'") %>', 'actor1');
+        window.actorSearch.selectActor(<%== js_string(@actor1_id) %>, <%== js_string(@actor1_name) %>, 'actor1');
         <% end %>
         
         <% if @actor2_name && @actor2_id %>
-        window.actorSearch.selectActor('<%= @actor2_id %>', '<%= @actor2_name.gsub("'", "\\'") %>', 'actor2');
+        window.actorSearch.selectActor(<%== js_string(@actor2_id) %>, <%== js_string(@actor2_name) %>, 'actor2');
         <% end %>
         
         // Trigger comparison immediately using requestAnimationFrame to ensure DOM updates

@@ -1,13 +1,15 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "cgi"
 
 RSpec.describe "views/suggestions.erb" do
+  # Render through the app so the template gets the same engine, auto-escaping
+  # and helpers as in production. The result is HTML-decoded, i.e. what the
+  # browser sees after parsing the attribute values.
   def render_suggestions(actors, field)
-    @actors = actors
-    @field = field
-    erb = ERB.new(File.read("views/suggestions.erb"))
-    erb.result(binding)
+    html = CoStarApp.new!.erb(:suggestions, locals: { actors: actors, field: field }, layout: false)
+    CGI.unescapeHTML(html)
   end
 
   describe "rendering actor suggestions" do
@@ -61,9 +63,7 @@ RSpec.describe "views/suggestions.erb" do
 
         html = render_suggestions(actors, "actor2")
 
-        # Check that single quotes are escaped in onclick
-        # The actual output escapes the quote differently in the HTML context
-        expect(html).to match(/selectActor\('3', 'Michael O.*Neill', 'actor2'\)/)
+        expect(html).to include(%(selectActor("3", "Michael O'Neill", "actor2")))
       end
     end
 
@@ -131,10 +131,10 @@ RSpec.describe "views/suggestions.erb" do
 
       it "includes correct field in selectActor calls" do
         html = render_suggestions(actors, "actor1")
-        expect(html).to include("selectActor('6', 'Test Actor', 'actor1')")
+        expect(html).to include('selectActor("6", "Test Actor", "actor1")')
 
         html = render_suggestions(actors, "actor2")
-        expect(html).to include("selectActor('6', 'Test Actor', 'actor2')")
+        expect(html).to include('selectActor("6", "Test Actor", "actor2")')
       end
     end
   end

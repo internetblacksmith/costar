@@ -50,29 +50,19 @@ class CacheManager
   # @return [Object] Cached or computed result
   #
   def fetch(key, ttl: 300, policy: nil)
-    effective_ttl = policy ? TTL_POLICIES[policy] || ttl : ttl
+    effective_ttl = calculate_effective_ttl(ttl, policy)
 
-    # Try to get from cache first
-    cached_value = Cache.get(key)
+    cached_value = safely("read", key, effective_ttl) { Cache.get(key) }
     return cached_value unless cached_value.nil?
 
     # Cache miss - execute block if provided
     return nil unless block_given?
 
+    # Errors raised by the block are the caller's to handle: they must not be
+    # cached, and the block must not be run a second time.
     computed_value = yield
-    Cache.set(key, computed_value, effective_ttl)
+    safely("write", key, effective_ttl) { Cache.set(key, computed_value, effective_ttl) }
     computed_value
-  rescue StandardError => e
-    StructuredLogger.error(
-      "Cache operation failed",
-      type: "cache_error",
-      key: key,
-      ttl: effective_ttl,
-      error: e.message
-    )
-
-    # Execute block directly if cache fails
-    block_given? ? yield : nil
   end
 
   ##
@@ -87,12 +77,10 @@ class CacheManager
   def fetch_multi(keys, ttl: 300, policy: nil, &block)
     effective_ttl = calculate_effective_ttl(ttl, policy)
 
-    cached_values = get_multi(keys)
+    cached_values = safely("read", keys, effective_ttl) { get_multi(keys) } || {}
     missing_keys = keys - cached_values.keys
 
     fetch_and_cache_missing_values(missing_keys, cached_values, effective_ttl, &block)
-  rescue StandardError => e
-    handle_fetch_multi_error(e, keys, effective_ttl, &block)
   end
 
   private
@@ -105,7 +93,7 @@ class CacheManager
     return cached_values unless missing_keys.any? && block
 
     missing_values = block.call(missing_keys)
-    store_missing_values(missing_values, effective_ttl) if missing_values.is_a?(Hash)
+    safely("write", missing_keys, effective_ttl) { store_missing_values(missing_values, effective_ttl) } if missing_values.is_a?(Hash)
 
     cached_values.merge(missing_values || {})
   end
@@ -116,16 +104,20 @@ class CacheManager
     end
   end
 
-  def handle_fetch_multi_error(error, keys, effective_ttl, &block)
+  # Run a cache read or write, logging and absorbing cache failures so a broken
+  # cache degrades to "always miss" instead of failing the request.
+  def safely(operation, key, effective_ttl)
+    yield
+  rescue StandardError => e
     StructuredLogger.error(
-      "Cache multi-fetch failed",
+      "Cache operation failed",
       type: "cache_error",
-      keys: keys,
+      operation: operation,
+      key: key,
       ttl: effective_ttl,
-      error: error.message
+      error: e.message
     )
-
-    block ? block.call(keys) : {}
+    nil
   end
 
   public

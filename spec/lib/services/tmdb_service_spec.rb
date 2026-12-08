@@ -101,10 +101,8 @@ RSpec.describe TMDBService do
           .and_raise(StandardError.new("API Error"))
       end
 
-      it "returns empty results on API error" do
-        result = service.search_actors("test")
-        expect(result).to be_a(SearchResultsDTO)
-        expect(result.actors).to eq([])
+      it "raises instead of returning (cacheable) empty results" do
+        expect { service.search_actors("test") }.to raise_error(TMDBError)
       end
     end
   end
@@ -157,15 +155,15 @@ RSpec.describe TMDBService do
       expect(cache_manager).to have_received(:cache_actor_movies).with(actor_id)
     end
 
-    context "with invalid actor ID" do
+    context "with an actor ID TMDB does not know" do
       before do
         allow(cache_manager).to receive(:cache_actor_movies).with(999_999).and_yield
         allow(client).to receive(:request)
           .with("person/999999/movie_credits")
-          .and_raise(StandardError.new("Not found"))
+          .and_raise(TMDBNotFoundError)
       end
 
-      it "returns empty array on invalid actor ID" do
+      it "treats not-found as a real, empty answer" do
         result = service.get_actor_movies(999_999)
         expect(result).to eq([])
       end
@@ -219,15 +217,12 @@ RSpec.describe TMDBService do
           .and_raise(StandardError.new("Network error"))
       end
 
-      it "returns empty results for search_actors" do
-        result = service.search_actors("test")
-        expect(result).to be_a(SearchResultsDTO)
-        expect(result.actors).to eq([])
+      it "raises a TMDBError for search_actors" do
+        expect { service.search_actors("test") }.to raise_error(TMDBError, /Network error/)
       end
 
-      it "returns empty array for get_actor_movies" do
-        result = service.get_actor_movies(123)
-        expect(result).to eq([])
+      it "raises a TMDBError for get_actor_movies" do
+        expect { service.get_actor_movies(123) }.to raise_error(TMDBError, /Network error/)
       end
     end
 
@@ -238,10 +233,8 @@ RSpec.describe TMDBService do
           .and_raise(JSON::ParserError.new("Invalid JSON"))
       end
 
-      it "returns empty results on invalid JSON" do
-        result = service.search_actors("test")
-        expect(result).to be_a(SearchResultsDTO)
-        expect(result.actors).to eq([])
+      it "raises a TMDBError on invalid JSON" do
+        expect { service.search_actors("test") }.to raise_error(TMDBError)
       end
     end
   end

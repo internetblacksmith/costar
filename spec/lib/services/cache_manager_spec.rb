@@ -78,6 +78,22 @@ RSpec.describe CacheManager do
         expect(result).to be_nil
       end
     end
+
+    context "when the block raises" do
+      it "propagates the error, runs the block once and caches nothing" do
+        calls = 0
+
+        expect do
+          cache_manager.fetch(cache_key) do
+            calls += 1
+            raise TMDBServiceError, "TMDB is down"
+          end
+        end.to raise_error(TMDBServiceError)
+
+        expect(calls).to eq(1)
+        expect(Cache.get(cache_key)).to be_nil
+      end
+    end
   end
 
   describe "#fetch_multi" do
@@ -131,8 +147,8 @@ RSpec.describe CacheManager do
 
         expect(result).to eq(values)
         expect(StructuredLogger).to have_received(:error).with(
-          "Cache multi-fetch failed",
-          hash_including(type: "cache_error", keys: keys)
+          "Cache operation failed",
+          hash_including(type: "cache_error", key: keys)
         )
       end
     end

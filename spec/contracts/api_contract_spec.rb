@@ -16,8 +16,8 @@ RSpec.describe "API Contracts", type: :request do
       ].any?).to be true
     end
 
-    it "handles empty results" do
-      get "/api/actors/search?q=xyznonexistent&field=actor1"
+    it "handles empty results", vcr: { cassette_name: "actor_search_no_results" } do
+      get "/api/actors/search?q=Zxqwerty123456&field=actor1"
 
       expect(last_response.status).to eq(200)
       expect(last_response.body).to eq("") # Empty response for no results

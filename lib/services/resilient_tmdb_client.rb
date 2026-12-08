@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "retries"
 require "net/http"
 require "uri"
 require "json"

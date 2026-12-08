@@ -37,6 +37,7 @@ gem "uri", "1.1.2" # URI parsing
 group :development do
   gem "brakeman", "8.1.1" # Security scanner
   gem "bundle-audit", "0.2.0" # Dependency security scanner
+  gem "filewatcher", "3.0.1" # Restarts the dev server on file changes (scripts/server)
   gem "kamal", "2.12.0" # Deployment tool
   gem "pry", "0.16.1" # Interactive debugger
   gem "rubocop", "1.93.0" # Code style and linting

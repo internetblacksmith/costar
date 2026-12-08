@@ -25,16 +25,7 @@ class SimpleRequestThrottler
 
   # Execute a request with throttling (synchronous)
   def throttle(priority: nil)
-    @mutex.synchronize do
-      # Clean old requests
-      clean_old_requests
-
-      # Wait if we're at rate limit
-      wait_for_rate_limit if @requests.size >= @max_requests
-
-      # Record this request
-      @requests << Time.now
-    end
+    wait_for_slot
 
     # Execute the block immediately
     start_time = Time.now
@@ -91,19 +82,30 @@ class SimpleRequestThrottler
     @requests.reject! { |time| time < cutoff }
   end
 
-  def wait_for_rate_limit
-    # Simple sleep until the oldest request expires
-    return if @requests.empty?
+  # Blocks until a request slot is free, then claims it. The lock is held only
+  # to inspect and update the window, never while sleeping: otherwise one
+  # waiting caller would stall every other caller, and #status with them.
+  def wait_for_slot
+    loop do
+      wait = @mutex.synchronize { claim_slot_or_wait_time }
+      return if wait.nil?
 
-    oldest_request = @requests.first
-    time_elapsed = Time.now - oldest_request
+      StructuredLogger.debug("Rate limit reached, sleeping for #{wait.round(2)}s")
+      sleep(wait)
+    end
+  end
 
-    return unless time_elapsed < @window_size
-
-    sleep_time = @window_size - time_elapsed + 0.1 # Add small buffer
-    StructuredLogger.debug("Rate limit reached, sleeping for #{sleep_time.round(2)}s")
-    sleep(sleep_time)
+  # Records the request and returns nil when a slot is free; otherwise returns
+  # how long to wait until the oldest request leaves the window.
+  def claim_slot_or_wait_time
     clean_old_requests
+
+    if @requests.size < @max_requests
+      @requests << Time.now
+      return nil
+    end
+
+    @window_size - (Time.now - @requests.first) + 0.1 # small buffer
   end
 
   def calculate_current_rate

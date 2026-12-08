@@ -17,17 +17,14 @@ RSpec.describe "Actor Search Flow Integration", :vcr do
         # Parse the HTML response
         html = last_response.body
 
-        # Skip detailed assertions if we get an empty/error response
-        unless html.empty? || html.include?("Error") || html.include?("Unexpected")
-          # Verify actors are displayed
-          expect(html).to include("Tom Hanks")
+        # Verify actors are displayed
+        expect(html).to include("Tom Hanks")
 
-          # Verify known_for is properly formatted
-          expect(html).to include("Known for:")
+        # Verify known_for is properly formatted
+        expect(html).to include("Known for:")
 
-          # Verify onclick handlers are properly formatted
-          expect(CGI.unescapeHTML(html)).to match(/selectActor\("\d+", "Tom Hanks", "actor1"\)/)
-        end
+        # Verify onclick handlers are properly formatted
+        expect(CGI.unescapeHTML(html)).to match(/selectActor\("\d+", "Tom Hanks", "actor1"\)/)
 
         # Always verify no hash formatting artifacts
         expect(html).not_to include("{title:")
@@ -43,11 +40,8 @@ RSpec.describe "Actor Search Flow Integration", :vcr do
         expect(last_response.status).to eq(200)
         html = last_response.body
 
-        # Verify that Lupita Nyong'o appears if in results
-        if html.include?("Lupita Nyong")
-          expect(CGI.unescapeHTML(html)).to match(/selectActor\("\d+", "Lupita Nyong'o", "actor2"\)/)
-          expect(html).to include("Known for:")
-        end
+        expect(CGI.unescapeHTML(html)).to match(/selectActor\("\d+", "Lupita Nyong'o", "actor2"\)/)
+        expect(html).to include("Known for:")
       end
     end
 
@@ -57,10 +51,8 @@ RSpec.describe "Actor Search Flow Integration", :vcr do
         get "/api/actors/search", { q: "Tom", field: "actor1" }
 
         html = last_response.body
-        unless html.empty? || html.include?("Error") || html.include?("Unexpected")
-          expect(html).to include("&quot;actor1&quot;)")
-          expect(html).not_to include("&quot;actor2&quot;)")
-        end
+        expect(html).to include("&quot;actor1&quot;)")
+        expect(html).not_to include("&quot;actor2&quot;)")
       end
 
       VCR.use_cassette("actor_search_field_params_actor2") do
@@ -68,10 +60,8 @@ RSpec.describe "Actor Search Flow Integration", :vcr do
         get "/api/actors/search", { q: "Brad", field: "actor2" }
 
         html = last_response.body
-        unless html.empty? || html.include?("Error") || html.include?("Unexpected")
-          expect(html).to include("&quot;actor2&quot;)")
-          expect(html).not_to include("&quot;actor1&quot;)")
-        end
+        expect(html).to include("&quot;actor2&quot;)")
+        expect(html).not_to include("&quot;actor1&quot;)")
       end
     end
 

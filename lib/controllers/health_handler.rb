@@ -80,7 +80,7 @@ class HealthHandler
       status: result.status_string,
       timestamp: Time.now.iso8601,
       version: ENV.fetch("APP_VERSION", "1.0.0"),
-      git_sha: ENV.fetch("RENDER_GIT_COMMIT", get_local_git_sha),
+      git_sha: ENV.fetch("KAMAL_VERSION") { get_local_git_sha },
       environment: ENV.fetch("RACK_ENV", "development"),
       checks: build_checks(result),
       configuration: configuration_summary,

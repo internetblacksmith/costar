@@ -2,109 +2,86 @@
 
 This comprehensive guide covers deploying CoStar to production with Redis caching, error tracking, and security hardening.
 
-## 🚀 Quick Deployment (Render.com)
+## 🚀 How CoStar Is Deployed
 
-CoStar is pre-configured for one-click deployment to Render.com with Redis and monitoring.
+CoStar runs as a Docker container on a VPS and is deployed with [Kamal](https://kamal-deploy.org). The configuration lives in `config/deploy.yml`.
+
+| Piece           | Where it comes from                                                 |
+|-----------------|---------------------------------------------------------------------|
+| Container image | Built from the `Dockerfile` and pushed to GitHub Container Registry |
+| Web process     | `bundle exec puma -C config/puma.rb`, listening on port 4567        |
+| Redis           | Kamal accessory (`redis:7.4-alpine`) on the same private network    |
+| HTTPS           | Traefik on the server, with Let's Encrypt certificates              |
+| Secrets         | Doppler (`prd` config), passed to Kamal at deploy time              |
 
 ### Prerequisites
 
-1. **Render.com Account**: Sign up at [render.com](https://render.com)
-2. **GitHub Repository**: Code pushed to GitHub repository
-3. **TMDB API Key**: Get from [themoviedb.org](https://www.themoviedb.org/settings/api)
-4. **Sentry Account** (optional): Error tracking from [sentry.io](https://sentry.io)
+1. **Server access**: SSH access as the deploy user, with Docker installed and the Traefik proxy running
+2. **Doppler**: the CLI, with access to the project's `prd` config
+3. **Registry**: a GitHub token that can push to GitHub Container Registry
+4. **TMDB API key**: from [themoviedb.org](https://www.themoviedb.org/settings/api)
+5. **Sentry DSN** (optional): from [sentry.io](https://sentry.io)
+
+The full list of secrets and where each one is configured is in [DEPLOYMENT_SECRETS.md](DEPLOYMENT_SECRETS.md).
 
 ## 📋 Deployment Steps
 
-### 1. Automatic Infrastructure Setup
+### 1. Automatic deployment
 
-The `render.yaml` file automatically provisions:
+Every push to `main` runs the **Deploy to Production** workflow (`.github/workflows/deploy.yml`):
 
-```yaml
-services:
-  - type: web
-    name: costar
-    env: ruby
-    buildCommand: bundle install
-    startCommand: bundle exec puma
-    healthCheckPath: /health/simple
-    
-  - type: redis
-    name: costar-redis
-    plan: free
-    region: oregon
-```
+1. Run the tests and security checks
+2. Build the Docker image and push it to the registry
+3. Run `kamal deploy` against the server
+4. Report the result to Slack
 
-**What Gets Created:**
-- Web service with Ruby environment
-- Redis cache service (free tier: 25MB)
-- Automatic HTTPS with SSL certificates
-- Health check monitoring
-- Auto-scaling configuration
+The workflow can also be started by hand from the Actions tab.
 
-### 2. Connect GitHub Repository
-
-1. **Log into Render Dashboard**
-2. **Create New Service**:
-   - Click "New +" → "Web Service"
-   - Connect GitHub account
-   - Select your CoStar repository
-   - Choose `main` branch
-
-3. **Render Auto-Detection**:
-   - Render automatically detects `render.yaml`
-   - Creates both web service and Redis instance
-   - Links Redis to web service via environment variables
-
-### 3. Configure Environment Variables
-
-**Critical Variables (Update from `changeme`):**
+### 2. Deploying from a development machine
 
 ```bash
-# Required - Update these values
-TMDB_API_KEY=your_actual_tmdb_api_key_here
-SENTRY_DSN=your_actual_sentry_dsn_here
-SESSION_SECRET=your_random_64_character_session_secret_here
-
-# Auto-configured by Render
-RACK_ENV=production
-REDIS_URL=redis://render-redis-url:6379
-PORT=10000
-
-# Security Configuration
-ALLOWED_ORIGINS=https://your-app-name.onrender.com
-
-# Performance Tuning
-REDIS_POOL_SIZE=15
-REDIS_POOL_TIMEOUT=5
+make setup-deploy   # once: check the tools Kamal and Doppler need
+make deploy         # build, push and deploy the current commit
 ```
 
-**In Render Dashboard:**
-1. Navigate to your web service
-2. Go to "Environment" tab
-3. Update the placeholder values:
-   - `TMDB_API_KEY`: Replace `changeme` with your TMDB API key
-   - `SENTRY_DSN`: Replace `changeme` with your Sentry DSN
-   - `ALLOWED_ORIGINS`: Set to your domain (e.g., `https://costar.onrender.com`)
+`make deploy` skips the deployment when the commit that is live already matches the local one. Kamal deploys committed code only.
 
-### 4. Deploy Application
+### 3. Operating the deployment
 
-1. **Trigger Deployment**:
-   - Render automatically deploys on configuration save
-   - Or manually trigger from "Manual Deploy" button
+```bash
+make deploy-status    # containers and versions
+make deploy-logs      # stream production logs
+make deploy-restart   # restart the app containers
+make deploy-rollback  # go back to the previous version
+make deploy-shell     # open a shell in the running container
+make deploy-env       # show the container's environment (secrets filtered)
+```
 
-2. **Monitor Deployment**:
-   ```
-   Build Process:
-   - Bundle install (Ruby dependencies)
-   - Security middleware initialization
-   - Redis connection establishment
-   - Health check verification
-   ```
+### 4. First deployment to a new server
 
-3. **Verify Deployment**:
-   - Visit your app URL: `https://your-app-name.onrender.com`
-   - Check health endpoint: `https://your-app-name.onrender.com/health/simple`
-   - Verify Redis: `https://your-app-name.onrender.com/health/complete`
+```bash
+make deploy-setup     # kamal setup: installs what Kamal needs and boots the app and Redis
+```
+
+### 5. Verify
+
+- Application: `https://costar.internetblacksmith.dev`
+- Liveness: `https://costar.internetblacksmith.dev/health/simple` (also reports the deployed version)
+- Dependencies: `https://costar.internetblacksmith.dev/health/complete`
+
+### Environment variables
+
+Set in `config/deploy.yml` (`env.clear` and `env.secret`):
+
+```bash
+RACK_ENV=production
+TMDB_API_KEY=...          # secret
+REDIS_URL=...             # secret; points at the Redis accessory
+SESSION_SECRET=...        # secret; at least 64 characters
+SENTRY_DSN=...            # secret
+SENTRY_ENVIRONMENT=...    # secret
+POSTHOG_API_KEY=...       # secret
+```
 
 ## 🔧 Production Configuration
 
@@ -198,7 +175,7 @@ use Rack::Protection              # Security headers
 ## 🛡️ Security Hardening
 
 ### Transport Security
-- **HTTPS Enforcement**: Automatic with Render.com SSL
+- **HTTPS Enforcement**: Traefik terminates TLS with Let's Encrypt certificates and redirects HTTP to HTTPS
 - **HSTS Headers**: Preload-enabled for security
 - **Secure Cookies**: Production-hardened configuration
 
@@ -218,38 +195,25 @@ use Rack::Protection              # Security headers
 
 ### GitHub Actions Integration
 
-**Automatic Workflows:**
-```yaml
-# .github/workflows/test.yml
-on: [push, pull_request]
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-      - name: Run tests
-        run: bundle exec rspec
-      - name: Run security scan
-        run: bundle exec brakeman
-```
+| Workflow             | File                            | Runs on                       |
+|----------------------|---------------------------------|-------------------------------|
+| CI                   | `.github/workflows/ci.yml`      | Pushes and pull requests      |
+| Deploy to Production | `.github/workflows/deploy.yml`  | Pushes to `main`, or manually |
+| Release              | `.github/workflows/release.yml` | Version tags                  |
 
 **Deployment Pipeline:**
-1. **Push to main** → Automatic deployment trigger
-2. **Tests run** → RSpec suite (355 examples)
-3. **Security scan** → Brakeman vulnerability check
-4. **Deploy** → Render.com automatic deployment
-5. **Health check** → Post-deployment verification
+1. **Push to main** → the deploy workflow starts
+2. **Tests run** → RSpec and Cucumber
+3. **Security scan** → Brakeman and bundler-audit
+4. **Build** → Docker image pushed to GitHub Container Registry
+5. **Deploy** → `kamal deploy`
 
 ### Deployment Verification
 
 **Post-Deployment Checks:**
 ```bash
 # Health check verification
-curl https://your-app.onrender.com/health/complete
+curl https://costar.internetblacksmith.dev/health/complete
 
 # Expected response
 {
@@ -289,11 +253,10 @@ curl https://your-app.onrender.com/health/complete
 
 ### Infrastructure Monitoring
 
-**Render.com Built-in Monitoring:**
-- CPU and memory usage tracking
-- Request rate and error rate monitoring
-- Service health and uptime tracking
-- Automatic alerting for service failures
+**On the server:**
+- `make deploy-status` shows the running containers and their versions
+- `make deploy-logs` streams the application logs
+- Traefik applies a per-client rate limit in front of the app (see the labels in `config/deploy.yml`)
 
 ## 🐛 Troubleshooting
 
@@ -302,11 +265,11 @@ curl https://your-app.onrender.com/health/complete
 **1. Environment Variable Issues**
 ```bash
 # Check logs for missing variables
-render logs --service costar
+make deploy-logs
 
 # Common error: Missing TMDB_API_KEY
 ERROR: Missing required environment variable: TMDB_API_KEY
-# Solution: Update TMDB_API_KEY in Render dashboard
+# Solution: set TMDB_API_KEY in the Doppler prd config, then redeploy
 ```
 
 **2. Redis Connection Issues**
@@ -349,51 +312,11 @@ curl http://localhost:4567/health/complete
 
 ## 📈 Scaling Considerations
 
-### Horizontal Scaling
+The app runs as a single container with one Puma process (see `config/puma.rb`) next to one Redis instance.
 
-**Render.com Scaling:**
-- Auto-scaling based on CPU/memory usage
-- Load balancer with session affinity
-- Redis shared across instances
-- Rate limiting distributed across instances
-
-**Performance Optimization:**
-- Connection pooling for Redis
-- Stateless application design
-- Cache optimization strategies
-- Database connection management
-
-### Vertical Scaling
-
-**Resource Optimization:**
-- Memory usage optimization
-- CPU-efficient algorithms
-- Connection pool tuning
-- Cache size optimization
-
-## 💰 Cost Optimization
-
-### Render.com Free Tier
-
-**Included Resources:**
-- Web service: 512MB RAM, 0.1 CPU
-- Redis: 25MB storage
-- HTTPS: Included
-- Custom domain: Included
-
-**Usage Monitoring:**
-- Monitor memory usage in dashboard
-- Optimize cache size for available Redis memory
-- Use efficient data structures
-- Implement cache cleanup strategies
-
-### Production Scaling
-
-**Paid Tier Benefits:**
-- Increased memory and CPU
-- Larger Redis instances
-- Priority support
-- Advanced monitoring
+- **More capacity on the same server**: raise the Puma thread or worker counts
+- **More servers**: add hosts under `servers.web.hosts` in `config/deploy.yml`. Every instance must reach the same Redis, because the cache lives there
+- **Redis memory**: cached TMDB responses expire on their own (see the TTLs in `CacheManager`)
 
 ## 🔄 Maintenance
 

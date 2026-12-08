@@ -2,7 +2,7 @@
 
 # Puma configuration for production deployment
 
-# Port to bind to (Render sets this automatically)
+# Port to bind to
 port ENV.fetch("PORT", 4567)
 
 # Environment

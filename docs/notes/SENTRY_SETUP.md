@@ -58,7 +58,7 @@ The Sentry integration is already implemented in your application with:
 
 After adding the `SENTRY_DSN` to Doppler:
 
-1. **Deploy to Render** - Doppler will sync the environment variable automatically
+1. **Deploy** (`make deploy`, or push to `main`) - the DSN is read from Doppler at deploy time
 2. **Test error tracking**:
    - Visit: `https://costar.internetblacksmith.dev/api/actors/search?q=nonexistent`
    - Check your Sentry dashboard for captured errors
@@ -121,7 +121,7 @@ Consider upgrading to **Team plan ($26/month)** when:
 ## 🚨 Troubleshooting
 
 ### Sentry Not Receiving Errors
-1. Check `SENTRY_DSN` is set in Render environment variables
+1. Check `SENTRY_DSN` is set in the Doppler `prd` config and listed under `env.secret` in `config/deploy.yml`
 2. Verify environment is set to `production` or `staging`
 3. Test with a manual error: `Sentry.capture_message("Test error")`
 

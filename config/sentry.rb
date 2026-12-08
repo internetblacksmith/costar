@@ -23,8 +23,8 @@ if sentry_enabled
     # App version for release tracking
     config.release = ENV.fetch("APP_VERSION", "unknown")
 
-    # Server name
-    config.server_name = ENV.fetch("RENDER_SERVICE_NAME", "costar")
+    # Server name (Kamal sets KAMAL_HOST in the container)
+    config.server_name = ENV.fetch("KAMAL_HOST", "costar")
 
     # Sample rate for performance monitoring (0.0 to 1.0)
     config.traces_sample_rate = ENV.fetch("SENTRY_TRACES_SAMPLE_RATE", "0.1").to_f

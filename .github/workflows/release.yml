@@ -93,7 +93,7 @@ jobs:
           
           ## 🚀 Deployment
           
-          Production is deployed by the "Deploy to Production" workflow on every push to `main`.
+          Production is deployed manually with `make deploy`.
           
           ## 📊 Health Check
           

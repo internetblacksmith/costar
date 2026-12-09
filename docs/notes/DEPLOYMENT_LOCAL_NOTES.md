@@ -1,55 +1,32 @@
 # Local Deployment Notes
 
-## Known Issue: Docker Login with Kamal
+Deployments are run by hand from a development machine (`make deploy`). This note covers one known problem with that.
 
-The local `make deploy` command will fail at the `docker login` step with:
+## Known issue: registry login through Kamal is denied
+
+`make deploy` can fail at Kamal's `docker login` step with:
+
 ```
 Error response from daemon: Get "https://ghcr.io/v2/": denied: denied
 ```
 
-This happens because:
-1. The GitHub token IS valid (✅ our validation confirms this)
-2. `docker login --password-stdin` works correctly
-3. Kamal uses `docker login -p` which fails on some Docker daemon configurations
+even though the token is valid and `docker login --password-stdin` succeeds. Kamal passes the password with `docker login -p`, which some Docker daemon configurations reject.
 
-## Why GitHub Actions Works
+## Workaround
 
-GitHub Actions deploys successfully because it uses a different environment with potentially different Docker daemon behavior or version.
+This workaround has not been verified against the current Kamal version. Kamal runs its own registry login during `kamal build push`, so if that login is the step that fails, the commands below fail at the same point; in that case deploy from a machine where Kamal's login succeeds.
 
-## Workaround Options
+Log in yourself first, then run Kamal directly:
 
-### Option 1: Use GitHub Actions (Recommended)
-Push to `main` branch and GitHub Actions will deploy automatically. This is the intended deployment method.
-
-### Option 2: Deploy from Different Machine
-If you need to deploy locally, try from a different machine/environment where `docker login -p` works properly.
-
-### Option 3: Manual Docker Login
 ```bash
-# Pre-authenticate before running deploy
-PASSWORD=$(doppler secrets get KAMAL_REGISTRY_PASSWORD --config prd --plain)
-echo "$PASSWORD" | docker login ghcr.io -u internetblacksmith --password-stdin
+doppler secrets get KAMAL_REGISTRY_PASSWORD --project costar --config prd --plain \
+  | docker login ghcr.io -u <registry-username> --password-stdin
 
-# Then run kamal commands directly (secrets fetched by .kamal/secrets Doppler adapter)
+make kamal-secrets-setup
 bundle exec kamal build push
 bundle exec kamal deploy
 ```
 
-## Token Validation
+## Token check in the deploy script
 
-The deploy script includes a GitHub token validation step that confirms:
-- Token is present in Doppler ✅
-- Token is valid and not expired ✅
-- Token can authenticate with GHCR ✅
-
-If validation fails, it provides clear instructions for fixing the token.
-
-## Recommended Approach
-
-**Use GitHub Actions for all deployments:**
-1. Make your code changes
-2. Commit and push to `main` branch
-3. GitHub Actions automatically runs tests, builds image, and deploys
-4. Monitor at: https://github.com/internetblacksmith/costar/actions
-
-This ensures consistent, tested deployments across different environments.
+Before deploying, `scripts/deploy.sh` checks that the registry token exists in Doppler and can log in to the registry. If that check fails, it prints how to create and store a new token.

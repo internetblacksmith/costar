@@ -37,7 +37,7 @@ help:
 	@echo "  make redis-stop  - Stop Redis server"
 	@echo ""
 	@echo "🚀 Deployment Commands (Kamal):"
-	@echo "  make deploy          - Deploy to production"
+	@echo "  make deploy          - Deploy to production (FORCE=1 redeploys the live commit)"
 	@echo "  make deploy-build    - Build and push image only"
 	@echo "  make deploy-logs     - Stream production logs"
 	@echo "  make deploy-restart  - Restart production containers"
@@ -45,7 +45,7 @@ help:
 	@echo "  make deploy-stop     - Stop production containers"
 	@echo "  make deploy-shell    - Open shell in production container"
 	@echo "  make deploy-status   - Show deployment status"
-	@echo "  make deploy-env      - Show production environment variables"
+	@echo "  make deploy-env      - Show production environment variable names"
 	@echo "  make deploy-setup    - Setup Kamal on new server"
 	@echo ""
 	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
@@ -262,20 +262,27 @@ redis-stop:
 	docker compose down
 	@echo "✅ Redis stopped successfully!"
 
-# Deploy to production via Kamal (secrets fetched by .kamal/secrets Doppler adapter)
+# Deploy to production via Kamal (secrets fetched by .kamal/secrets Doppler adapter).
+# One shell command on purpose: an 'exit 0' on a recipe line of its own would only
+# end that line, and the deployment would still run.
+# The deploy script removes .kamal/secrets when it finishes, so it is regenerated here.
+# The sub-make is called as plain 'make': a recipe that references the MAKE variable is
+# executed even under 'make -n', which would turn a dry run into a real deployment.
+# FORCE=1 redeploys the commit that is already live (for example after rotating a secret).
 HEALTH_URL := https://costar.internetblacksmith.dev/health/simple
 deploy:
 	@LOCAL=$$(git rev-parse HEAD 2>/dev/null); \
 	DEPLOYED=$$(curl -sf --max-time 10 $(HEALTH_URL) 2>/dev/null | jq -r '.version // empty' 2>/dev/null || true); \
-	if [ "$$DEPLOYED" = "$$LOCAL" ]; then \
-		echo "✅ Already deployed ($${LOCAL:0:7}), skipping."; \
+	if [ -z "$(FORCE)" ] && [ "$$DEPLOYED" = "$$LOCAL" ]; then \
+		echo "✅ Already deployed ($$(echo "$$LOCAL" | cut -c1-7)), skipping. Use FORCE=1 to redeploy."; \
 		exit 0; \
 	fi; \
 	if ! git diff --quiet 2>/dev/null || ! git diff --cached --quiet 2>/dev/null; then \
 		echo "⚠️  Uncommitted changes detected (Kamal deploys only committed code)"; \
-	fi
-	@echo "🚀 Deploying to production..."
-	@if [ -f "./scripts/deploy.sh" ]; then \
+	fi; \
+	echo "🚀 Deploying to production..."; \
+	make --no-print-directory kamal-secrets-setup && \
+	if [ -f "./scripts/deploy.sh" ]; then \
 		chmod +x ./scripts/deploy.sh && ./scripts/deploy.sh; \
 	else \
 		bundle exec kamal deploy; \
@@ -310,9 +317,9 @@ deploy-shell:
 deploy-status:
 	bundle exec kamal details
 
-# Show production environment variables
+# Show the names of the production environment variables (never their values)
 deploy-env:
-	bundle exec kamal app exec env | grep -v PASSWORD | grep -v TOKEN | sort
+	bundle exec kamal app exec env | grep -E '^[A-Za-z_][A-Za-z0-9_]*=' | cut -d= -f1 | sort
 
 # Setup Kamal on new server
 deploy-setup:

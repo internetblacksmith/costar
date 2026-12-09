@@ -26,25 +26,32 @@ The full list of secrets and where each one is configured is in [DEPLOYMENT_SECR
 
 ## 📋 Deployment Steps
 
-### 1. Automatic deployment
+### 1. Deploy
 
-Every push to `main` runs the **Deploy to Production** workflow (`.github/workflows/deploy.yml`):
-
-1. Run the tests and security checks
-2. Build the Docker image and push it to the registry
-3. Run `kamal deploy` against the server
-4. Report the result to Slack
-
-The workflow can also be started by hand from the Actions tab.
-
-### 2. Deploying from a development machine
+Deployments are run by hand from a development machine. There is no automatic deployment: merging to `main` does not change production.
 
 ```bash
 make setup-deploy   # once: check the tools Kamal and Doppler need
-make deploy         # build, push and deploy the current commit
+make deploy         # test, build, push and deploy the current commit
+make deploy FORCE=1 # redeploy the commit that is already live
 ```
 
-`make deploy` skips the deployment when the commit that is live already matches the local one. Kamal deploys committed code only.
+`make deploy`:
+
+1. Skips everything when the commit that is live already matches the local one
+2. Generates `.kamal/secrets`, which tells Kamal to read the secrets from Doppler
+3. Runs the tests, the linter and the security scan
+4. Checks the registry token, then runs `kamal deploy`
+
+Kamal deploys committed code only. The version check needs `curl` and `jq`; without `jq` the live version cannot be read and the deployment always runs.
+
+**From the infrastructure repository.** The server is managed from a separate, private infrastructure repository that includes this app as a submodule. Its smart-deploy script compares each app's `/health/simple` version with the submodule's commit and runs this repository's `make deploy` for the apps that are behind, then records the release in Sentry and PostHog. That is the usual way to deploy; running `make deploy` here directly does the same deployment without the release notifications.
+
+The `version` field of `/health/simple` (the deployed commit, from `KAMAL_VERSION`) is what both checks rely on, so it must keep returning the full commit SHA.
+
+### 2. Why deployment is manual
+
+The secrets live in Doppler. Deploying from GitHub Actions would need them copied or synced into GitHub, which the project does not do, so the deployment runs where Doppler access already exists.
 
 ### 3. Operating the deployment
 
@@ -54,7 +61,7 @@ make deploy-logs      # stream production logs
 make deploy-restart   # restart the app containers
 make deploy-rollback  # go back to the previous version
 make deploy-shell     # open a shell in the running container
-make deploy-env       # show the container's environment (secrets filtered)
+make deploy-env       # show the names of the container's environment variables
 ```
 
 ### 4. First deployment to a new server
@@ -195,18 +202,18 @@ use Rack::Protection              # Security headers
 
 ### GitHub Actions Integration
 
-| Workflow             | File                            | Runs on                       |
-|----------------------|---------------------------------|-------------------------------|
-| CI                   | `.github/workflows/ci.yml`      | Pushes and pull requests      |
-| Deploy to Production | `.github/workflows/deploy.yml`  | Pushes to `main`, or manually |
-| Release              | `.github/workflows/release.yml` | Version tags                  |
+| Workflow     | File                                 | Runs on                  |
+|--------------|--------------------------------------|--------------------------|
+| CI           | `.github/workflows/ci.yml`           | Pushes and pull requests |
+| Dependencies | `.github/workflows/dependencies.yml` | Weekly, or manually      |
+| Release      | `.github/workflows/release.yml`      | Version tags             |
 
-**Deployment Pipeline:**
-1. **Push to main** → the deploy workflow starts
-2. **Tests run** → RSpec and Cucumber
-3. **Security scan** → Brakeman and bundler-audit
-4. **Build** → Docker image pushed to GitHub Container Registry
-5. **Deploy** → `kamal deploy`
+GitHub Actions tests the code; it does not deploy it.
+
+**Release Pipeline:**
+1. **Pull request** → CI runs the tests, linter and security scans
+2. **Merge to main** → CI runs again on `main`
+3. **Deploy** → `make deploy` from a development machine
 
 ### Deployment Verification
 

@@ -90,166 +90,35 @@ CoStar is built with a resilient, layered architecture that emphasizes security,
 
 #### CSS Architecture & Design System
 
-CoStar features a comprehensive CSS architecture built on modern principles and methodologies for scalability, maintainability, and performance.
+Plain CSS with no build step. The layout links every file below, in the order listed in `CoStarApp::STYLESHEETS`, each with a version taken from its content.
 
 ```
-CSS Architecture Structure:
 css/
-├── main.css              # Main entry point - imports all stylesheets
-├── base/                 # Foundation layer (ITCSS methodology)
-│   ├── reset.css        # Modern CSS reset for cross-browser consistency
-│   ├── variables.css    # CSS custom properties & design tokens
-│   └── typography.css   # Typography system and font definitions
-├── components/          # Component-specific styles
-│   ├── header.css       # Header component styling
-│   ├── search.css       # Search functionality and autocomplete
-│   ├── timeline.css     # Timeline visualization components
-│   ├── movies.css       # Movie cards and list styling
-│   ├── loading.css      # Loading states and animations
-│   ├── footer.css       # Footer component
-│   ├── actor-portrait.css # Actor portrait styling
-│   └── mdc-overrides.css # Material Design Component overrides
-├── utilities/           # Utility classes and animations
-│   ├── helpers.css      # Single-purpose utility classes
-│   ├── animations.css   # Keyframes and animation classes
-│   └── performance.css  # Performance optimization utilities
-├── responsive.css       # Responsive breakpoints and media queries
-├── modern-ui.css       # Modern UI enhancements and progressive features
-└── themes/             # Theme support directory
+├── base/
+│   ├── reset.css             # Browser reset, reduced-motion rule
+│   ├── variables.css         # Design tokens (colours, glass surfaces, spacing, type)
+│   └── typography.css        # Body, aurora background, page container, text defaults
+└── components/
+    ├── header.css            # Brand pill, tagline, Actors / Movies tabs
+    ├── search.css            # Search card, fields, suggestions, chips, empty state
+    ├── controls.css          # Buttons, Shared / All switch, connection orb, toast, errors
+    ├── timeline.css          # Sticky comparison header and the vertical timeline
+    ├── movies.css            # Movie cards on the timeline
+    ├── movie-comparison.css  # Actor rows on the movies page
+    ├── loading.css           # Loading state
+    └── footer.css            # Attribution
 ```
 
-**ITCSS Methodology Implementation:**
-```css
-/* 1. Settings - CSS custom properties and design tokens */
-:root {
-  /* Color System */
-  --color-primary-50: #e3f2fd;
-  --color-primary-500: #2196f3;
-  --color-primary-900: #0d47a1;
-  
-  /* Spacing System (8px grid) */
-  --spacing-xs: 0.25rem;  /* 4px */
-  --spacing-sm: 0.5rem;   /* 8px */
-  --spacing-md: 1rem;     /* 16px */
-  --spacing-lg: 1.5rem;   /* 24px */
-  --spacing-xl: 2rem;     /* 32px */
-  
-  /* Typography Scale */
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  
-  /* Animation Timing */
-  --transition-fast: 150ms ease-out;
-  --transition-normal: 250ms ease-out;
-  --transition-slow: 400ms ease-out;
-}
+**Theme: Glassmorphism Aurora.** A dark page with four blurred colour fields drifting behind translucent "glass" panels. The typeface is Inter.
 
-/* 2. Tools - Mixins and functions (handled via CSS custom properties) */
+- **Design tokens** live in `base/variables.css`. Components use the tokens, never raw colours, so the palette can change in one place.
+- **Two side colours.** `--side-left` (teal) belongs to the first actor or movie and `--side-right` (violet) to the second. Cards, timeline dots, name underlines and role cards all take their accent from `--side`, which is how a card stays attributable after the layout collapses to one column.
+- **Vertical timeline.** `timeline.css` draws one spine. On wide screens the first actor's movies sit to its left and the second actor's to its right; a shared movie is an orb on the spine joining both cards, and a movie only one of them made is a dot with a branch. At 768px and below the spine moves to the left edge and every card sits to its right.
+- **Blur is rationed.** `backdrop-filter` is used on a handful of large panels only. Movie cards are translucent but not blurred, because a full filmography can show more than a hundred of them.
+- **Responsive rules sit with their component**, in a `@media (max-width: 768px)` block at the end of each file.
+- **Classes JavaScript relies on**: `.loaded` (image finished loading), `.stuck` (comparison header pinned), `.toast--open`, `.loading.show`, and the rows the Shared / All switch shows with `display: flex` (`.movie-row`) or `display: grid` (`.mc-actor-row`).
 
-/* 3. Generic - Reset and normalize */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-/* 4. Elements - Base element styles */
-body {
-  font-family: system-ui, -apple-system, sans-serif;
-  line-height: 1.6;
-  color: var(--color-text-primary);
-  background-color: var(--color-background);
-}
-
-/* 5. Objects - Layout patterns */
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 var(--spacing-md);
-}
-
-/* 6. Components - UI components */
-.timeline-container {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--spacing-lg);
-  margin: var(--spacing-xl) 0;
-}
-
-/* 7. Utilities - Helper classes */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-```
-
-**Design System Features:**
-
-1. **Color System**
-   ```css
-   /* Semantic color palette with theme support */
-   :root {
-     --color-primary: #2196f3;
-     --color-secondary: #00bcd4;
-     --color-accent: #ffc107;
-     --color-success: #4caf50;
-     --color-error: #f44336;
-     --color-text-primary: #212121;
-     --color-text-secondary: #757575;
-   }
-   
-   [data-theme="dark"] {
-     --color-text-primary: #ffffff;
-     --color-text-secondary: #b0b0b0;
-     --color-background: #121212;
-   }
-   ```
-
-2. **Spacing System**
-   ```css
-   /* Consistent spacing based on 8px grid */
-   .p-xs { padding: var(--spacing-xs); }
-   .p-sm { padding: var(--spacing-sm); }
-   .p-md { padding: var(--spacing-md); }
-   .p-lg { padding: var(--spacing-lg); }
-   .p-xl { padding: var(--spacing-xl); }
-   ```
-
-3. **Animation System**
-   ```css
-   /* Consistent animations with performance optimization */
-   @keyframes fadeIn {
-     from { opacity: 0; transform: translateY(10px); }
-     to { opacity: 1; transform: translateY(0); }
-   }
-   
-   .animate-fade-in {
-     animation: fadeIn var(--transition-normal) ease-out;
-   }
-   
-   .animate-slide-in {
-     animation: slideIn var(--transition-normal) ease-out;
-   }
-   ```
-
-**Architecture Principles:**
-- **ITCSS Methodology**: Inverted Triangle CSS for scalable architecture
-- **Component Isolation**: Scoped styles prevent cascade conflicts
-- **Design Tokens**: CSS custom properties for consistent theming
-- **Utility-First**: Helper classes for rapid development
-- **Performance First**: Minimal specificity and efficient selectors
-- **Mobile-First**: Progressive enhancement for larger screens
-- **Accessibility**: Screen reader support and focus management
-- **Theme Support**: Light/dark mode with CSS custom properties
+More detail: [public/css/README.md](public/css/README.md).
 
 ### 2. Security Middleware Stack
 

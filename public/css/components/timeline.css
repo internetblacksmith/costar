@@ -1,340 +1,437 @@
-/* Timeline Component Styles */
-.timeline-container {
-    position: relative;
-    margin-top: calc(var(--spacing-lg) * 2);
-    background: none;
-    box-shadow: none;
-    border-radius: 0;
-    padding: 0;
+/* Comparison header and the vertical timeline */
+
+/* ---- Sticky comparison header (actors page and movies page) ---- */
+
+.actor-portrait-header,
+.movie-poster-header {
+    position: sticky;
+    top: var(--space-3);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-card);
+    background: rgba(16, 16, 36, 0.72);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    transition: padding var(--transition);
 }
 
-/* View toggle and share button container */
-.actor-portrait-center {
+.actor-portrait-left,
+.actor-portrait-right {
+    flex: 0 0 25%;
     display: flex;
+    justify-content: center;
+    min-width: 0;
+}
+
+.movie-poster-left,
+.movie-poster-right {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+}
+
+.actor-portrait-center,
+.movie-poster-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.header-controls {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 12px;
+    gap: var(--space-3);
 }
 
-/* Toggle Slider Styles */
-.toggle-slider-container {
+.actor-portrait,
+.movie-portrait {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-2);
+    min-width: 0;
+    max-width: 100%;
 }
 
-.toggle-slider-label {
-    font-family: var(--font-family-display);
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--text-tertiary);
-    transition: color 0.3s ease;
-    min-width: 45px;
-}
-
-.toggle-slider-label--left {
-    text-align: right;
-}
-
-.toggle-slider-label--right {
-    text-align: left;
-}
-
-/* Highlight active label */
-.toggle-slider input:not(:checked) ~ .toggle-slider-track ~ .toggle-slider-label--left,
-.toggle-slider-container:has(input:not(:checked)) .toggle-slider-label--left {
-    color: var(--cyan);
-    text-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
-}
-
-.toggle-slider-container:has(input:checked) .toggle-slider-label--right {
-    color: var(--cyan);
-    text-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
-}
-
-.toggle-slider {
+/* Round portrait inside a slowly turning aurora ring */
+.actor-portrait-container {
     position: relative;
-    display: inline-block;
-    cursor: pointer;
-}
-
-.toggle-slider input {
-    opacity: 0;
-    width: 0;
-    height: 0;
-    position: absolute;
-}
-
-.toggle-slider-track {
-    display: block;
-    width: 44px;
-    height: 24px;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    position: relative;
-    transition: all 0.3s ease;
-}
-
-.toggle-slider-thumb {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 18px;
-    height: 18px;
-    background: var(--cyan);
+    width: 110px;
+    height: 110px;
     border-radius: 50%;
-    transition: all 0.3s ease;
-    box-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
+    box-shadow: 0 0 30px rgba(124, 58, 237, 0.2), 0 8px 24px rgba(0, 0, 0, 0.3);
+    transition: width var(--transition), height var(--transition);
 }
 
-.toggle-slider input:checked + .toggle-slider-track .toggle-slider-thumb {
-    left: 22px;
+.actor-portrait-container::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(var(--teal), var(--purple), var(--blue), var(--teal));
+    opacity: 0.7;
+    animation: ringSpin 6s linear infinite;
 }
 
-.toggle-slider input:checked + .toggle-slider-track {
-    border-color: var(--cyan-dim);
+.actor-portrait-image {
+    position: absolute;
+    inset: 3px;
+    width: calc(100% - 6px);
+    height: calc(100% - 6px);
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--bg);
+    opacity: 0;
+    transition: opacity var(--transition);
 }
 
-.toggle-slider:hover .toggle-slider-track {
-    border-color: var(--cyan-dim);
+.actor-portrait-image.loaded,
+.movie-portrait-image.loaded {
+    opacity: 1;
 }
 
-/* Mobile: smaller toggle */
-@media (max-width: 768px) {
-    .toggle-slider-label {
-        font-size: 9px;
-        min-width: 35px;
-    }
-
-    .toggle-slider-track {
-        width: 36px;
-        height: 20px;
-    }
-
-    .toggle-slider-thumb {
-        width: 14px;
-        height: 14px;
-    }
-
-    .toggle-slider input:checked + .toggle-slider-track .toggle-slider-thumb {
-        left: 18px;
-    }
+@keyframes ringSpin {
+    to { transform: rotate(360deg); }
 }
 
-/* Share button styling */
-.share-button {
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    min-width: 48px;
+.actor-portrait-left .actor-portrait-name { --side: var(--side-left); }
+.actor-portrait-right .actor-portrait-name { --side: var(--side-right); }
+
+.actor-portrait-name,
+.movie-portrait-name {
+    max-width: 100%;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-primary);
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/* A short underline in the side's colour ties each name to its column */
+.actor-portrait-name::after {
+    content: '';
+    display: block;
+    width: 28px;
+    height: 3px;
+    margin: 6px auto 0;
+    border-radius: var(--radius-pill);
+    background: var(--side);
+}
+
+/* Poster frame on the movies page */
+.movie-portrait-container {
+    width: 110px;
+    height: 157px;
+    overflow: hidden;
+    border: 2px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    box-shadow: 0 0 30px rgba(124, 58, 237, 0.12), 0 8px 24px rgba(0, 0, 0, 0.3);
+    transition: width var(--transition), height var(--transition);
+}
+
+.movie-portrait-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity var(--transition);
+}
+
+.movie-portrait-year {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+}
+
+/* Compact form once the page has scrolled (class set in the view's script) */
+.actor-portrait-header.stuck,
+.movie-poster-header.stuck {
+    padding: var(--space-2) var(--space-4);
+}
+
+.stuck .actor-portrait-container {
+    width: 56px;
+    height: 56px;
+}
+
+.stuck .movie-portrait-container {
+    width: 44px;
+    height: 63px;
     border-radius: 8px;
 }
 
-.share-button .material-icons {
-    margin: 0;
+.stuck .actor-portrait-name,
+.stuck .movie-portrait-name {
+    font-size: var(--text-sm);
 }
 
-.share-button .btn__label {
-    display: none; /* Always hide text, show only icon */
-}
-
-/* Shrink elements when header is stuck */
-.actor-portrait-header.stuck .share-button {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-}
-
-.actor-portrait-header.stuck .toggle-slider-label {
+.stuck .movie-portrait-year,
+.stuck .connection-orb__label {
     display: none;
 }
 
-.actor-portrait-header.stuck .toggle-slider-track {
-    width: 36px;
-    height: 20px;
+.stuck .connection-orb__sphere {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
 }
 
-.actor-portrait-header.stuck .toggle-slider-thumb {
-    width: 14px;
-    height: 14px;
-}
+/* ---- Vertical timeline ---- */
 
-.actor-portrait-header.stuck .toggle-slider input:checked + .toggle-slider-track .toggle-slider-thumb {
-    left: 18px;
-}
-
-.timeline {
-    position: relative;
-    max-width: 100%;
-    margin: 0 auto;
-}
-
-/* Timeline content wrapper - contains the actual timeline */
 .timeline-content {
     position: relative;
+    padding: var(--space-2) 0 var(--space-5);
 }
 
-/* Hide mobile timeline lines on desktop */
-.mobile-timeline-left,
-.mobile-timeline-right {
-    display: none;
-}
-
-/* Show desktop-only content */
-.desktop-only {
-    display: block;
-    width: 100%;
-}
-
-/* Desktop center timeline line */
+/* The spine: one aurora line both careers hang from */
 .timeline-content::before {
     content: '';
     position: absolute;
+    top: 0;
+    bottom: 0;
     left: 50%;
+    width: 2px;
     transform: translateX(-50%);
-    width: 4px;
-    height: 100%;
-    background: linear-gradient(to bottom, var(--primary-color), var(--secondary-color));
-    border-radius: 2px;
-    top: 10px; /* Small gap from top */
+    border-radius: var(--radius-pill);
+    background: var(--gradient-line);
+    box-shadow: 0 0 12px rgba(124, 58, 237, 0.5);
+    opacity: 0.7;
 }
 
 .year-group {
-    margin-bottom: var(--spacing-xl);
     position: relative;
+    margin-bottom: var(--space-6);
 }
 
 .year-header {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: var(--spacing-md);
     position: relative;
-    padding: 0 60px;
-    min-height: 60px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
 }
 
 .year-text {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-100%, -50%);
-    margin-left: -20px;
-    font-size: 1.75rem;
-    font-weight: 600;
+    padding: 6px 22px;
+    border: 1px solid var(--glass-border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--glass-bg-solid);
     color: var(--text-primary);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    box-shadow: var(--glow-purple);
 }
 
-.year-header::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 24px;
-    height: 24px;
-    background: var(--primary-color);
-    border-radius: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 1;
-    box-shadow: 0 2px 8px var(--shadow-color);
-    border: 4px solid var(--bg-primary);
+.shared-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 12px;
+    border: 1px solid rgba(0, 212, 170, 0.35);
+    border-radius: var(--radius-pill);
+    background: rgba(10, 30, 36, 0.92);
+    color: var(--teal);
+    font-size: var(--text-xs);
+    font-weight: 500;
+}
+
+.shared-indicator .material-icons {
+    font-size: 14px;
 }
 
 .movies-timeline {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-sm);
+    gap: var(--space-4);
 }
 
+/* A row is: left card | node on the spine | right card.
+   The view's toggle shows hidden rows with display: flex. */
 .movie-row {
-    display: grid;
-    grid-template-columns: 1fr 60px 1fr;
-    gap: var(--spacing-sm);
+    display: flex;
     align-items: center;
-    min-height: 80px;
 }
 
-.movie-left {
-    display: flex;
-    justify-content: flex-end;
-    padding-right: var(--spacing-sm);
-    width: 100%;
-}
-
+.movie-left,
 .movie-right {
-    display: flex;
-    justify-content: flex-start;
-    padding-left: var(--spacing-sm);
-    width: 100%;
+    flex: 1 1 0;
+    min-width: 0;
 }
 
-/* Make movie items span full width of their containers */
-.movie-left .movie-item,
-.movie-right .movie-item {
-    width: 100%;
-    max-width: none;
-    flex: 1;
-}
+.movie-left { --side: var(--side-left); }
+.movie-right { --side: var(--side-right); }
 
 .movie-center {
-    display: flex;
-    justify-content: center;
-    align-items: center;
     position: relative;
-}
-
-.movie-center::before {
-    content: '';
-    position: absolute;
-    width: 4px;
-    height: 100%;
-    background: linear-gradient(to bottom, var(--primary-color), var(--secondary-color));
-    border-radius: 2px;
-}
-
-.shared-movie-indicator {
-    background: var(--accent-color);
-    color: white;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     z-index: 1;
-    position: relative;
-    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+    flex: 0 0 var(--timeline-gutter);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+}
+
+/* Shared movie: an orb on the spine joining the two cards */
+.shared-movie-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #5b2fc4, #0c8f7a);
+    color: var(--text-primary);
+    box-shadow: var(--glow-mixed);
 }
 
 .shared-movie-indicator .material-icons {
     font-size: 20px;
 }
 
-.movie-placeholder {
-    height: 80px;
-    visibility: hidden;
+.shared-movie-row .movie-center::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 2px;
+    transform: translateY(-50%);
+    background: linear-gradient(90deg, var(--side-left), var(--side-right));
+    opacity: 0.6;
+    z-index: -1;
 }
 
-/* Shared indicator */
-.shared-indicator {
+/* Single movie: a dot on the spine with a branch towards its card */
+.single-movie-row .movie-center::before {
+    content: '';
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--bg);
+    border-radius: 50%;
+    background: var(--side);
+    box-shadow: 0 0 10px var(--side);
+}
+
+.single-movie-row .movie-center::after {
+    content: '';
     position: absolute;
-    left: 50%;
     top: 50%;
+    width: 50%;
+    height: 2px;
     transform: translateY(-50%);
-    margin-left: 20px;
-    background: var(--accent-color);
-    color: white;
-    padding: var(--spacing-xs) var(--spacing-sm);
-    border-radius: var(--border-radius-sm);
-    font-size: 0.875rem;
-    font-weight: 500;
-    z-index: 2;
-    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    background: var(--side);
+    opacity: 0.5;
+    z-index: -1;
+}
+
+.single-movie-row--left .movie-center { --side: var(--side-left); }
+.single-movie-row--right .movie-center { --side: var(--side-right); }
+.single-movie-row--left .movie-center::after { left: 0; }
+.single-movie-row--right .movie-center::after { right: 0; }
+
+.desktop-only {
+    display: block;
+}
+
+@media (max-width: 768px) {
+    .actor-portrait-header,
+    .movie-poster-header {
+        top: var(--space-2);
+        gap: var(--space-2);
+        padding: var(--space-3);
+    }
+
+    .actor-portrait-left,
+    .actor-portrait-right {
+        flex-basis: 24%;
+    }
+
+    .actor-portrait-container {
+        width: 68px;
+        height: 68px;
+    }
+
+    .movie-portrait-container {
+        width: 64px;
+        height: 91px;
+    }
+
+    .actor-portrait-name,
+    .movie-portrait-name {
+        font-size: var(--text-sm);
+    }
+
+    .connection-orb__sphere {
+        width: 48px;
+        height: 48px;
+        font-size: 1.1rem;
+    }
+
+    .share-button .btn__label {
+        display: none;
+    }
+
+    .share-button {
+        padding: 8px 12px;
+    }
+
+    /* One column: the spine moves to the left edge and every card sits to its right */
+    .timeline-content::before {
+        left: 15px;
+    }
+
+    .year-header {
+        align-items: flex-start;
+    }
+
+    .movie-row {
+        position: relative;
+        flex-direction: column;
+        align-items: stretch;
+        padding-left: 40px;
+    }
+
+    .movie-center {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 15px;
+        width: 30px;
+        transform: translateX(-50%);
+    }
+
+    .shared-movie-indicator {
+        width: 30px;
+        height: 30px;
+    }
+
+    .shared-movie-indicator .material-icons {
+        font-size: 15px;
+    }
+
+    .shared-movie-row .movie-center::before,
+    .single-movie-row .movie-center::after {
+        display: none;
+    }
+
+    .desktop-only,
+    .shared-movie-row .movie-right {
+        display: none;
+    }
 }

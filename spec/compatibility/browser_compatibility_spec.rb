@@ -34,7 +34,7 @@ RSpec.describe "Browser Compatibility", type: :feature, js: true do
 
       # Should have enhanced features
       expect(page).to have_css(".search-input")
-      expect(page).to have_css(".header-content")
+      expect(page).to have_css(".header-brand")
     end
   end
 

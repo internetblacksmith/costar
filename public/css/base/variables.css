@@ -1,141 +1,75 @@
-/* CSS Custom Properties - Neon Cyberpunk Design System */
-/* CoStar // NEON NOIR */
-
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Fira+Code:wght@300;400;500;600;700&display=swap');
+/* Design tokens - Glassmorphism Aurora */
 
 :root {
-    /* Core Palette - Dark Only */
-    --bg-void: #0a0a0f;
-    --bg-panel: #0d0d18;
-    --bg-purple: #1a0a2e;
-    --bg-primary: #0a0a0f;
-    --bg-secondary: #0d0d18;
-    --bg-card: rgba(13, 13, 24, 0.85);
-    --bg-movie-card: rgba(13, 13, 24, 0.85);
+    /* Aurora palette */
+    --teal: #00d4aa;
+    --purple: #7c3aed;
+    --blue: #3b82f6;
+    --pink: #ec4899;
+    --violet: #a855f7;
 
-    /* Neon Colors */
-    --cyan: #00f0ff;
-    --magenta: #ff00aa;
-    --acid: #39ff14;
-    --cyan-dim: #00f0ff66;
-    --magenta-dim: #ff00aa44;
-    --acid-dim: #39ff1444;
+    /* Surfaces */
+    --bg: #0a0a1a;
+    --glass-bg: rgba(255, 255, 255, 0.05);
+    --glass-bg-strong: rgba(255, 255, 255, 0.08);
+    --glass-bg-solid: rgba(20, 20, 42, 0.98);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --glass-border-strong: rgba(255, 255, 255, 0.18);
+    --glass-blur: 16px;
 
-    /* Text Colors */
-    --text-primary: #e0e0f0;
-    --text-secondary: #8888aa;
-    --text-tertiary: #555577;
-    --text-on-primary: #0a0a0f;
-    --text-on-dark: #e0e0f0;
+    /* Text */
+    --text-primary: #ffffff;
+    --text-body: #e2e8f0;
+    --text-secondary: rgba(255, 255, 255, 0.65);
+    --text-muted: rgba(255, 255, 255, 0.55);
+    --text-faint: rgba(255, 255, 255, 0.38);
 
-    /* Borders & Shadows */
-    --border-color: #1a1a30;
-    --border-light: #15152a;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.5);
-    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.6);
-    --shadow-xl: 0 16px 40px rgba(0, 0, 0, 0.7);
-    --shadow-glow: 0 0 0 3px rgba(0, 240, 255, 0.15);
-    --shadow-color: rgba(0, 0, 0, 0.4);
-    --shadow-hover: rgba(0, 0, 0, 0.6);
+    /* Each side of a comparison has its own accent */
+    --side-left: var(--teal);
+    --side-right: var(--violet);
 
-    /* Neon Glow Effects */
-    --glow-cyan: 0 0 7px #00f0ff, 0 0 10px #00f0ff44, 0 0 21px #00f0ff22;
-    --glow-magenta: 0 0 7px #ff00aa, 0 0 10px #ff00aa44, 0 0 21px #ff00aa22;
-    --glow-acid: 0 0 7px #39ff14, 0 0 10px #39ff1444, 0 0 21px #39ff1422;
+    /* Status */
+    --error-color: #f87171;
 
-    /* Header */
-    --header-bg: linear-gradient(135deg, #0a0a12 0%, #0d0d18 100%);
-    --header-text: var(--cyan);
+    /* Shape */
+    --radius-card: 20px;
+    --radius-inner: 12px;
+    --radius-input: 12px;
+    --radius-pill: 999px;
 
-    /* Input Styling */
-    --input-bg: rgba(10, 10, 15, 0.8);
-    --input-border: var(--border-color);
-    --input-focus: var(--cyan);
-    --input-focus-shadow: 0 0 0 1px var(--cyan-dim), 0 0 15px rgba(0, 240, 255, 0.08);
-    --suggestion-hover: rgba(0, 240, 255, 0.05);
+    /* Depth */
+    --shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.4);
+    --glow-purple: 0 0 40px rgba(124, 58, 237, 0.2);
+    --glow-mixed: 0 0 40px rgba(124, 58, 237, 0.2), 0 0 80px rgba(0, 212, 170, 0.1);
+    --focus-ring: 0 0 0 3px rgba(124, 58, 237, 0.35);
 
-    /* Movie Cards */
-    --movie-shared-bg: linear-gradient(135deg, rgba(26, 10, 46, 0.6) 0%, rgba(13, 13, 24, 0.8) 100%);
-    --movie-shared-text: var(--magenta);
-    --movie-shared-border: var(--magenta-dim);
-    --movie-hover-transform: translateY(-4px);
-    --movie-hover-shadow: 0 12px 24px rgba(0, 0, 0, 0.5), 0 0 15px rgba(0, 240, 255, 0.05);
+    /* Gradients */
+    --gradient-accent: linear-gradient(135deg, var(--teal), var(--purple));
+    --gradient-line: linear-gradient(180deg, var(--teal), var(--purple) 50%, var(--blue));
 
-    /* Primary Colors - Cyan */
-    --primary-color: var(--cyan);
-    --primary-light: #66f5ff;
-    --primary-dark: #00b8cc;
-    --primary-gradient: linear-gradient(135deg, var(--cyan), #00c8ff);
+    /* Spacing */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
 
-    /* Secondary Colors - Magenta */
-    --secondary-color: var(--magenta);
-    --secondary-light: #ff44cc;
-    --secondary-dark: #cc0088;
-
-    /* Accent Colors - Acid Green */
-    --accent-color: var(--acid);
-    --accent-light: #66ff44;
-    --accent-dark: #22cc00;
-
-    /* Success/Error/Warning */
-    --success-color: var(--acid);
-    --error-color: #ff3333;
-    --warning-color: #ffaa00;
-
-    /* Border Radius - Minimal for cyber feel */
-    --border-radius-xs: 2px;
-    --border-radius-sm: 4px;
-    --border-radius: 6px;
-    --border-radius-lg: 8px;
-    --border-radius-xl: 12px;
-    --border-radius-full: 9999px;
-
-    /* Spacing System - 4px Base */
-    --spacing-unit: 4px;
-    --spacing-xs: calc(var(--spacing-unit) * 1);
-    --spacing-sm: calc(var(--spacing-unit) * 2);
-    --spacing-md: calc(var(--spacing-unit) * 4);
-    --spacing-lg: calc(var(--spacing-unit) * 6);
-    --spacing-xl: calc(var(--spacing-unit) * 8);
-    --spacing-2xl: calc(var(--spacing-unit) * 12);
-    --spacing-3xl: calc(var(--spacing-unit) * 16);
-
-    /* Transitions */
-    --transition-fast: 120ms ease;
-    --transition-normal: 200ms ease;
-    --transition-slow: 300ms ease;
-    --transition-bounce: 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
-    --transition-playful: 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
-
-    /* Typography */
-    --font-family-primary: 'Fira Code', monospace;
-    --font-family-display: 'Orbitron', sans-serif;
-
-    /* Font Sizes */
-    --text-xs: 0.7rem;
+    /* Type */
+    --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --text-xs: 0.72rem;
     --text-sm: 0.8rem;
-    --text-base: 0.85rem;
-    --text-lg: 1rem;
-    --text-xl: 1.125rem;
-    --text-2xl: 1.25rem;
-    --text-3xl: 1.5rem;
-    --text-4xl: 2rem;
-    --text-5xl: clamp(2rem, 5vw, 3.2rem);
+    --text-base: 0.95rem;
+    --text-lg: 1.05rem;
+    --text-xl: 1.35rem;
 
-    /* Container */
-    --container-max-width: 960px;
-    --container-padding: var(--spacing-md);
+    /* Motion */
+    --transition: 0.3s ease;
+    --transition-fast: 0.15s ease;
 
-    /* Navigation */
-    --nav-width: 72px;
-
-    /* Decorative */
-    --noise-opacity: 0;
-    --gradient-mesh: none;
-}
-
-/* Dark theme override - same as root (dark-only design) */
-[data-theme="dark"] {
-    /* All variables are already dark-optimized */
+    /* Layout */
+    --container-max-width: 1100px;
+    --timeline-gutter: 72px;
 }

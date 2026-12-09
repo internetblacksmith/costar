@@ -2,18 +2,13 @@
     <section class="intro-section">
         <div class="intro-content">
             <p class="intro-text">
-                <span style="color: var(--magenta); text-shadow: 0 0 3px #ff00aa44;">&gt;</span> Search for two actors you remember from a scene, and discover all the movies they've appeared in together.
+                Search for two actors you remember from a scene, and discover all the movies they've appeared in together.
             </p>
         </div>
     </section>
 
     <section class="search-section">
-        <div class="search-card">
-            <div class="panel-header">
-                Query Interface
-                <span class="header-line"></span>
-            </div>
-
+        <div class="search-card glass">
             <div class="search-form">
                 <%== erb :'partials/_search_field', locals: { 
                     field: 'actor1', 
@@ -52,12 +47,15 @@
 
     <section class="results-section" id="results">
         <div class="results-card">
-            <div class="results-label">
-                Output Stream
-                <span class="header-line"></span>
-            </div>
             <div class="timeline-container" id="timeline">
-                <!-- Timeline content or loading state will be inserted here -->
+                <!-- Replaced by the loading state, then by the comparison -->
+                <div class="empty-state">
+                    <div class="empty-card glass">
+                        <span class="material-icons" aria-hidden="true">people</span>
+                        <p class="empty-card__title">Discover shared filmographies</p>
+                        <p class="empty-card__desc">Pick two actors to see every movie they made together, year by year.</p>
+                    </div>
+                </div>
             </div>
         </div>
     </section>

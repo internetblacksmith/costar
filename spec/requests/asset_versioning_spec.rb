@@ -25,6 +25,16 @@ RSpec.describe "Asset versioning", type: :request do
     end
   end
 
+  it "links every stylesheet directly, so none is loaded unversioned through @import" do
+    linked = asset_urls.map { |url| url.split("?v=").first }.grep(%r{\A/css/})
+    on_disk = Dir["public/css/**/*.css"].map { |file| file.delete_prefix("public") }
+
+    expect(linked).to match_array(on_disk)
+    on_disk.each do |path|
+      expect(File.read(File.join("public", path))).not_to include("@import")
+    end
+  end
+
   it "gives the same URLs on every request so browsers can cache them" do
     first = asset_urls
     allow(Time).to receive(:now).and_return(Time.now + 3600)

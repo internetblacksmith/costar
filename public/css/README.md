@@ -1,114 +1,39 @@
 # CSS Architecture - CoStar
 
-## Overview
-
-The CoStar CSS architecture follows a modular, component-based approach with clear separation of concerns. The stylesheets are organized using the ITCSS (Inverted Triangle CSS) methodology for better scalability and maintainability.
+Plain CSS, no build step. The layout links every file below, in the order listed in `CoStarApp::STYLESHEETS` (`app.rb`), each with a version taken from its content. Do not use `@import`: an imported file has no version, so browsers would keep serving a stale copy.
 
 ## Directory Structure
 
 ```
 css/
-├── main.css              # Main entry point - imports all other files
-├── base/                 # Foundation styles
-│   ├── reset.css        # Modern CSS reset
-│   ├── variables.css    # CSS custom properties & theme variables
-│   └── typography.css   # Typography system
-├── components/          # Component-specific styles
-│   ├── header.css       # Header component
-│   ├── search.css       # Search functionality
-│   ├── timeline.css     # Timeline visualization
-│   ├── movies.css       # Movie cards and lists
-│   ├── loading.css      # Loading states
-│   ├── footer.css       # Footer component
-│   ├── actor-portrait.css # Actor portrait styling
-│   └── mdc-overrides.css # Material Design Component overrides
-├── utilities/           # Utility classes
-│   ├── helpers.css      # Helper/utility classes
-│   └── animations.css   # Animation keyframes and classes
-├── responsive.css       # Responsive breakpoints and rules
-└── modern-ui.css       # Modern UI enhancements
-
+├── base/
+│   ├── reset.css             # Browser reset, reduced-motion rule
+│   ├── variables.css         # Design tokens (colours, glass surfaces, spacing, type)
+│   └── typography.css        # Body, aurora background, page container, text defaults
+└── components/
+    ├── header.css            # Brand pill, tagline, Actors / Movies tabs
+    ├── search.css            # Search card, fields, suggestions, chips, empty state
+    ├── controls.css          # Buttons, Shared / All switch, connection orb, toast, errors
+    ├── timeline.css          # Sticky comparison header and the vertical timeline
+    ├── movies.css            # Movie cards on the timeline
+    ├── movie-comparison.css  # Actor rows on the movies page
+    ├── loading.css           # Loading state
+    └── footer.css            # Attribution
 ```
 
-## CSS Methodology
+## Design
 
-### 1. Base Layer
-- **reset.css**: Modern minimal CSS reset for consistent cross-browser styling
-- **variables.css**: CSS custom properties for theming, colors, spacing, and transitions
-- **typography.css**: Font families, sizes, and text utilities
+**Theme: Glassmorphism Aurora.** A dark page with four blurred colour fields drifting behind translucent "glass" panels. The typeface is Inter.
 
-### 2. Components Layer
-Individual component styles that are:
-- Self-contained and scoped
-- Follow BEM-like naming when needed
-- Use CSS custom properties for theming
+- **Design tokens** live in `base/variables.css`. Components use the tokens, never raw colours, so the palette can change in one place.
+- **Two side colours.** `--side-left` (teal) belongs to the first actor or movie and `--side-right` (violet) to the second. Cards, timeline dots, name underlines and role cards all take their accent from `--side`, which is how a card stays attributable after the layout collapses to one column.
+- **Vertical timeline.** `timeline.css` draws one spine. On wide screens the first actor's movies sit to its left and the second actor's to its right; a shared movie is an orb on the spine joining both cards, and a movie only one of them made is a dot with a branch. At 768px and below the spine moves to the left edge and every card sits to its right.
+- **Blur is rationed.** `backdrop-filter` is used on a handful of large panels only. Movie cards are translucent but not blurred, because a full filmography can show more than a hundred of them.
+- **Responsive rules sit with their component**, in a `@media (max-width: 768px)` block at the end of each file.
+- **Classes JavaScript relies on**: `.loaded` (image finished loading), `.stuck` (comparison header pinned), `.toast--open`, `.loading.show`, and the rows the Shared / All switch shows with `display: flex` (`.movie-row`) or `display: grid` (`.mc-actor-row`).
 
-### 3. Utilities Layer
-- **helpers.css**: Single-purpose utility classes for common patterns
-- **animations.css**: Reusable animation keyframes and classes
+## Adding styles
 
-### 4. Layout Layer
-- **responsive.css**: Media queries and responsive design patterns
-
-### 5. Theme Layer
-- **modern-ui.css**: Progressive enhancements and modern UI features
-
-## Design System
-
-### Colors
-All colors are defined as CSS custom properties in `variables.css`:
-- Primary colors: Blue palette for main actions
-- Secondary colors: Cyan palette for secondary elements
-- Accent colors: Amber palette for highlights
-- Semantic colors: Success (green) and Error (red)
-
-### Spacing
-Consistent spacing system based on 8px unit:
-- `--spacing-xs`: 4px
-- `--spacing-sm`: 8px
-- `--spacing-md`: 16px
-- `--spacing-lg`: 24px
-- `--spacing-xl`: 32px
-- `--spacing-2xl`: 48px
-
-### Typography
-System fonts with fallbacks:
-- Primary: System UI fonts for body text
-- Display: System UI fonts for headings
-
-### Animations
-Consistent timing functions:
-- `--transition-fast`: 150ms
-- `--transition-normal`: 250ms
-- `--transition-slow`: 400ms
-
-## Theme Support
-
-The application supports light and dark themes using CSS custom properties. Theme switching is handled by adding `[data-theme="dark"]` to the root element.
-
-## Utility Classes
-
-The utility classes follow a naming convention similar to Tailwind CSS for familiarity:
-- Display: `.hidden`, `.block`, `.flex`
-- Spacing: `.m-{size}`, `.p-{size}`
-- Text: `.text-{size}`, `.font-{weight}`
-- Colors: `.text-{color}`, `.bg-{color}`
-- Animations: `.animate-{name}`
-
-## Best Practices
-
-1. **Use CSS Custom Properties**: For any value that might change with themes
-2. **Component Scope**: Keep component styles isolated and specific
-3. **Utility First**: Use utility classes for common patterns before writing custom CSS
-4. **Mobile First**: Write base styles for mobile and enhance for larger screens
-5. **Performance**: Minimize specificity and avoid deep nesting
-
-## Browser Support
-
-The CSS is written to support modern browsers with graceful degradation:
-- Chrome/Edge (last 2 versions)
-- Firefox (last 2 versions)
-- Safari (last 2 versions)
-- Mobile browsers (iOS Safari, Chrome for Android)
-
-Features like CSS Grid, Custom Properties, and modern selectors are used with appropriate fallbacks.
+1. Put the rule in the component file it belongs to; create a new file under `components/` only for a new component, and add it to `CoStarApp::STYLESHEETS`.
+2. Use tokens from `base/variables.css` for colour, spacing, radius and motion.
+3. Put the small-screen variant in that file's own media block.

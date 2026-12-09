@@ -60,7 +60,7 @@ RSpec.describe "API Contracts", type: :request do
     end
 
     it "includes cache headers for static assets" do
-      get "/css/main.css"
+      get CoStarApp::STYLESHEETS.first
 
       expect(last_response.headers["Cache-Control"]).not_to be_nil
     end

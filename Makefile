@@ -1,54 +1,137 @@
-.PHONY: menu help setup setup-dev setup-deploy test test-coverage test-rspec test-cucumber lint fix clean docker-build docker-run
+.PHONY: menu help list dev setup setup-dev setup-deploy test test-coverage test-rspec test-cucumber lint fix clean docker-build docker-run
 .PHONY: deploy deploy-build deploy-logs deploy-restart deploy-rollback deploy-stop deploy-shell deploy-status deploy-env deploy-setup
 .PHONY: redis-start redis-stop kamal-secrets-setup pre-commit security
 
 .DEFAULT_GOAL := menu
 
+# Colors
+CYAN    := \033[36m
+GREEN   := \033[32m
+YELLOW  := \033[33m
+RED     := \033[31m
+DIM     := \033[2m
+BOLD    := \033[1m
+RESET   := \033[0m
+
+# Interactive menu. Entries that change production ask for confirmation first.
 menu:
-	@bash scripts/menu.sh
+	@printf "\n"
+	@printf "$(BOLD)$(CYAN)╔══════════════════════════════════════════════════════════════╗$(RESET)\n"
+	@printf "$(BOLD)$(CYAN)║                    CoStar - Command Menu                     ║$(RESET)\n"
+	@printf "$(BOLD)$(CYAN)╚══════════════════════════════════════════════════════════════╝$(RESET)\n"
+	@printf "\n"
+	@printf "  $(BOLD)$(GREEN)=== Development ===$(RESET)\n"
+	@printf "  $(YELLOW) 1)$(RESET)  make dev                  $(DIM)Start development server$(RESET)\n"
+	@printf "  $(YELLOW) 2)$(RESET)  make redis-start          $(DIM)Start Redis (Docker)$(RESET)\n"
+	@printf "  $(YELLOW) 3)$(RESET)  make redis-stop           $(DIM)Stop Redis$(RESET)\n"
+	@printf "  $(YELLOW) 4)$(RESET)  make fix                  $(DIM)Auto-fix code style issues$(RESET)\n"
+	@printf "  $(YELLOW) 5)$(RESET)  make clean                $(DIM)Remove temporary files$(RESET)\n"
+	@printf "\n"
+	@printf "  $(BOLD)$(GREEN)=== Testing ===$(RESET)\n"
+	@printf "  $(YELLOW) 6)$(RESET)  make test                 $(DIM)Run all tests (RSpec + Cucumber)$(RESET)\n"
+	@printf "  $(YELLOW) 7)$(RESET)  make test-rspec           $(DIM)Run RSpec tests only$(RESET)\n"
+	@printf "  $(YELLOW) 8)$(RESET)  make test-cucumber        $(DIM)Run Cucumber tests only$(RESET)\n"
+	@printf "  $(YELLOW) 9)$(RESET)  make test-coverage        $(DIM)Run tests with coverage report$(RESET)\n"
+	@printf "  $(YELLOW)10)$(RESET)  make lint                 $(DIM)Check code style (RuboCop)$(RESET)\n"
+	@printf "  $(YELLOW)11)$(RESET)  make security             $(DIM)Security scans (Brakeman + bundler-audit)$(RESET)\n"
+	@printf "  $(YELLOW)12)$(RESET)  make pre-commit           $(DIM)Lint + tests + security$(RESET)\n"
+	@printf "\n"
+	@printf "  $(BOLD)$(GREEN)=== Build & Deploy ===$(RESET)\n"
+	@printf "  $(YELLOW)13)$(RESET)  make docker-build         $(DIM)Build Docker image locally$(RESET)\n"
+	@printf "  $(YELLOW)14)$(RESET)  make docker-run           $(DIM)Run Docker container locally$(RESET)\n"
+	@printf "  $(YELLOW)15)$(RESET)  make deploy               $(DIM)Deploy to production$(RESET) $(RED)(asks first)$(RESET)\n"
+	@printf "  $(YELLOW)16)$(RESET)  make deploy-build         $(DIM)Build and push image only$(RESET)\n"
+	@printf "  $(YELLOW)17)$(RESET)  make deploy-status        $(DIM)Show deployment status$(RESET)\n"
+	@printf "  $(YELLOW)18)$(RESET)  make deploy-logs          $(DIM)Stream production logs$(RESET)\n"
+	@printf "  $(YELLOW)19)$(RESET)  make deploy-env           $(DIM)List production env variable names$(RESET)\n"
+	@printf "  $(YELLOW)20)$(RESET)  make deploy-shell         $(DIM)Open shell in production container$(RESET)\n"
+	@printf "  $(YELLOW)21)$(RESET)  make deploy-restart       $(DIM)Restart production containers$(RESET) $(RED)(asks first)$(RESET)\n"
+	@printf "  $(YELLOW)22)$(RESET)  make deploy-rollback      $(DIM)Roll back to previous version$(RESET) $(RED)(asks first)$(RESET)\n"
+	@printf "  $(YELLOW)23)$(RESET)  make deploy-stop          $(DIM)Stop production containers$(RESET) $(RED)(asks first)$(RESET)\n"
+	@printf "\n"
+	@printf "  $(BOLD)$(GREEN)=== Setup ===$(RESET)\n"
+	@printf "  $(YELLOW)24)$(RESET)  make setup-dev            $(DIM)Set up dev environment$(RESET)\n"
+	@printf "  $(YELLOW)25)$(RESET)  make setup-deploy         $(DIM)Set up deployment tools (Kamal, Doppler)$(RESET)\n"
+	@printf "  $(YELLOW)26)$(RESET)  make setup                $(DIM)Full setup (dev + deploy)$(RESET)\n"
+	@printf "  $(YELLOW)27)$(RESET)  make kamal-secrets-setup  $(DIM)Generate .kamal/secrets$(RESET)\n"
+	@printf "  $(YELLOW)28)$(RESET)  make deploy-setup         $(DIM)Set up Kamal on a new server$(RESET) $(RED)(asks first)$(RESET)\n"
+	@printf "\n"
+	@read -p "  Enter choice: " choice; \
+	confirm() { read -p "  This changes production. Type 'yes' to continue: " answer; [ "$$answer" = "yes" ] || { echo "  Cancelled."; exit 0; }; }; \
+	case $$choice in \
+		1) $(MAKE) dev ;; \
+		2) $(MAKE) redis-start ;; \
+		3) $(MAKE) redis-stop ;; \
+		4) $(MAKE) fix ;; \
+		5) $(MAKE) clean ;; \
+		6) $(MAKE) test ;; \
+		7) $(MAKE) test-rspec ;; \
+		8) $(MAKE) test-cucumber ;; \
+		9) $(MAKE) test-coverage ;; \
+		10) $(MAKE) lint ;; \
+		11) $(MAKE) security ;; \
+		12) $(MAKE) pre-commit ;; \
+		13) $(MAKE) docker-build ;; \
+		14) $(MAKE) docker-run ;; \
+		15) confirm; $(MAKE) deploy ;; \
+		16) $(MAKE) deploy-build ;; \
+		17) $(MAKE) deploy-status ;; \
+		18) $(MAKE) deploy-logs ;; \
+		19) $(MAKE) deploy-env ;; \
+		20) $(MAKE) deploy-shell ;; \
+		21) confirm; $(MAKE) deploy-restart ;; \
+		22) confirm; $(MAKE) deploy-rollback ;; \
+		23) confirm; $(MAKE) deploy-stop ;; \
+		24) $(MAKE) setup-dev ;; \
+		25) $(MAKE) setup-deploy ;; \
+		26) $(MAKE) setup ;; \
+		27) $(MAKE) kamal-secrets-setup ;; \
+		28) confirm; $(MAKE) deploy-setup ;; \
+		*) echo "Invalid choice" ;; \
+	esac
 
 help:
-	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-	@echo "  CoStar - Makefile Commands"
-	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-	@echo ""
-	@echo "📦 Development Commands:"
-	@echo "  make setup-dev           - Setup dev environment (Ruby dependencies)"
-	@echo "  make setup-deploy        - Setup deployment environment (Kamal/Doppler)"
-	@echo "  make test                - Run all tests (RSpec + Cucumber, no warnings)"
-	@echo "  make test-rspec          - Run RSpec tests only (no warnings)"
-	@echo "  make test-cucumber       - Run Cucumber tests only (no warnings)"
-	@echo "  make test-coverage       - Run tests with coverage report (no warnings)"
-	@echo "  make test-accessibility  - Run accessibility tests (optional, with expected warnings)"
-	@echo "  make dev                 - Run development server (auto-reload)"
-	@echo "  make lint                - Check code style (RuboCop)"
-	@echo "  make fix                 - Auto-fix code style issues"
-	@echo "  make security            - Run security scans (Brakeman + bundler-audit)"
-	@echo "  make pre-commit          - Run all checks before committing"
-	@echo "  make clean               - Clean build artifacts"
-	@echo "  make kamal-secrets-setup - Generate .kamal/secrets file for development"
-	@echo ""
-	@echo "🐳 Docker Commands:"
-	@echo "  make docker-build    - Build Docker image locally"
-	@echo "  make docker-run      - Run Docker container locally"
-	@echo ""
-	@echo "⚙️  Background Services:"
-	@echo "  make redis-start - Start Redis server"
-	@echo "  make redis-stop  - Stop Redis server"
-	@echo ""
-	@echo "🚀 Deployment Commands (Kamal):"
-	@echo "  make deploy          - Deploy to production (FORCE=1 redeploys the live commit)"
-	@echo "  make deploy-build    - Build and push image only"
-	@echo "  make deploy-logs     - Stream production logs"
-	@echo "  make deploy-restart  - Restart production containers"
-	@echo "  make deploy-rollback - Rollback to previous version"
-	@echo "  make deploy-stop     - Stop production containers"
-	@echo "  make deploy-shell    - Open shell in production container"
-	@echo "  make deploy-status   - Show deployment status"
-	@echo "  make deploy-env      - Show production environment variable names"
-	@echo "  make deploy-setup    - Setup Kamal on new server"
-	@echo ""
-	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+	@printf "\n"
+	@printf "$(BOLD)Available commands:$(RESET)\n"
+	@printf "\n"
+	@printf "  $(BOLD)$(GREEN)Development$(RESET)\n"
+	@printf "  $(CYAN)make dev                  $(RESET)Start development server\n"
+	@printf "  $(CYAN)make redis-start          $(RESET)Start Redis (Docker)\n"
+	@printf "  $(CYAN)make redis-stop           $(RESET)Stop Redis\n"
+	@printf "  $(CYAN)make fix                  $(RESET)Auto-fix code style issues\n"
+	@printf "  $(CYAN)make clean                $(RESET)Remove temporary files\n"
+	@printf "\n"
+	@printf "  $(BOLD)$(GREEN)Testing$(RESET)\n"
+	@printf "  $(CYAN)make test                 $(RESET)Run all tests (RSpec + Cucumber)\n"
+	@printf "  $(CYAN)make test-rspec           $(RESET)Run RSpec tests only\n"
+	@printf "  $(CYAN)make test-cucumber        $(RESET)Run Cucumber tests only\n"
+	@printf "  $(CYAN)make test-coverage        $(RESET)Run tests with coverage report\n"
+	@printf "  $(CYAN)make lint                 $(RESET)Check code style (RuboCop)\n"
+	@printf "  $(CYAN)make security             $(RESET)Security scans (Brakeman + bundler-audit)\n"
+	@printf "  $(CYAN)make pre-commit           $(RESET)Lint + tests + security\n"
+	@printf "\n"
+	@printf "  $(BOLD)$(GREEN)Build & Deploy$(RESET)\n"
+	@printf "  $(CYAN)make docker-build         $(RESET)Build Docker image locally\n"
+	@printf "  $(CYAN)make docker-run           $(RESET)Run Docker container locally\n"
+	@printf "  $(CYAN)make deploy               $(RESET)Deploy to production (FORCE=1 redeploys the live commit)\n"
+	@printf "  $(CYAN)make deploy-build         $(RESET)Build and push image only\n"
+	@printf "  $(CYAN)make deploy-status        $(RESET)Show deployment status\n"
+	@printf "  $(CYAN)make deploy-logs          $(RESET)Stream production logs\n"
+	@printf "  $(CYAN)make deploy-env           $(RESET)List production env variable names\n"
+	@printf "  $(CYAN)make deploy-shell         $(RESET)Open shell in production container\n"
+	@printf "  $(CYAN)make deploy-restart       $(RESET)Restart production containers\n"
+	@printf "  $(CYAN)make deploy-rollback      $(RESET)Roll back to previous version\n"
+	@printf "  $(CYAN)make deploy-stop          $(RESET)Stop production containers\n"
+	@printf "\n"
+	@printf "  $(BOLD)$(GREEN)Setup$(RESET)\n"
+	@printf "  $(CYAN)make setup-dev            $(RESET)Set up dev environment\n"
+	@printf "  $(CYAN)make setup-deploy         $(RESET)Set up deployment tools (Kamal, Doppler)\n"
+	@printf "  $(CYAN)make setup                $(RESET)Full setup (dev + deploy)\n"
+	@printf "  $(CYAN)make kamal-secrets-setup  $(RESET)Generate .kamal/secrets\n"
+	@printf "  $(CYAN)make deploy-setup         $(RESET)Set up Kamal on a new server\n"
+	@printf "\n"
+
+list: help
 
 # Setup development environment (Ruby dependencies only)
 setup-dev:
@@ -195,7 +278,7 @@ test-coverage:
 # Run development server
 dev:
 	@echo "💻 Starting development server..."
-	@echo "🌐 Server will be available at: http://localhost:4567"
+	@echo "🌐 Server will be available at: http://localhost:4567 (listens on all network interfaces)"
 	@echo "Press Ctrl+C to stop the server"
 	@echo ""
 	@if command -v doppler > /dev/null; then \

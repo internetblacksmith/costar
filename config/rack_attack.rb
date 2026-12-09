@@ -4,6 +4,7 @@
 # Rate limiting and security rules
 
 require "rack/attack"
+require "active_support" # core must load first: the cache stores depend on it
 require "active_support/cache"
 require "active_support/notifications"
 require_relative "../lib/config/logger"

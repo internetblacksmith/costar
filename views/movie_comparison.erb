@@ -24,23 +24,30 @@
           </div>
       </div>
       <div class="movie-poster-center">
-          <!-- View Toggle Slider -->
-          <div class="toggle-slider-container">
-              <span class="toggle-slider-label toggle-slider-label--left">Shared</span>
-              <label class="toggle-slider">
-                  <input type="checkbox" id="mc-cast-toggle" onchange="toggleMovieCastView()">
-                  <span class="toggle-slider-track">
-                      <span class="toggle-slider-thumb"></span>
-                  </span>
-              </label>
-              <span class="toggle-slider-label toggle-slider-label--right">All</span>
+          <% shared_total = (@shared_actors || []).size %>
+          <div class="connection-orb">
+              <div class="connection-orb__sphere<%= ' connection-orb__sphere--empty' if shared_total.zero? %>"><%= shared_total %></div>
+              <span class="connection-orb__label">shared actor<%= shared_total == 1 ? '' : 's' %></span>
           </div>
+          <div class="header-controls">
+              <!-- View Toggle Slider -->
+              <div class="toggle-slider-container">
+                  <span class="toggle-slider-label toggle-slider-label--left">Shared</span>
+                  <label class="toggle-slider">
+                      <input type="checkbox" id="mc-cast-toggle" onchange="toggleMovieCastView()" aria-label="Show full casts">
+                      <span class="toggle-slider-track">
+                          <span class="toggle-slider-thumb"></span>
+                      </span>
+                  </label>
+                  <span class="toggle-slider-label toggle-slider-label--right">All</span>
+              </div>
 
-          <!-- Share Button -->
-          <button class="btn btn--primary share-button" onclick="shareMovieComparison()">
-              <span class="material-icons btn__icon">share</span>
-              <span class="btn__label">Share</span>
-          </button>
+              <!-- Share Button -->
+              <button class="btn btn--primary share-button" onclick="shareMovieComparison()">
+                  <span class="material-icons btn__icon">share</span>
+                  <span class="btn__label">Share</span>
+              </button>
+          </div>
       </div>
       <div class="movie-poster-right">
           <div class="movie-portrait">
@@ -66,14 +73,19 @@
       </div>
   </div>
 
-  <% if @shared_actors && @shared_actors.any? %>
-    <!-- Shared count summary -->
-    <div class="mc-summary">
-        <div class="mc-shared-count"><%= @shared_actors.size %></div>
-        <div class="mc-shared-label">Shared Actor<%= @shared_actors.size == 1 ? '' : 's' %></div>
+  <% if shared_total.zero? %>
+    <div class="mc-no-shared">
+        <div class="mc-no-results">
+            <p>These movies don't share any actors in their main cast.</p>
+            <p class="mc-suggestion">Switch to "All" to see both casts, or try two movies from the same franchise or director.</p>
+        </div>
     </div>
+  <% end %>
 
-    <!-- Cast comparison content - 3 column layout: Movie 1 Role | Actor | Movie 2 Role -->
+  <% if @processed_actors && @processed_actors.any? %>
+    <!-- One row per actor: role in the first movie | actor | role in the second movie,
+         in the same columns as the poster header. With nothing shared, every row is
+         hidden until "All" is switched on. -->
     <div class="mc-timeline-content">
         <div class="mc-actors-timeline">
             <% @processed_actors.each do |entry| %>
@@ -236,17 +248,6 @@
             <% end %>
         </div>
     </div>
-  <% else %>
-    <div class="mc-no-shared">
-        <div class="mc-summary">
-            <div class="mc-shared-count empty">0</div>
-            <div class="mc-shared-label">Shared Actors</div>
-        </div>
-        <div class="mc-no-results">
-            <p>These movies don't share any actors in their main cast.</p>
-            <p class="mc-suggestion">Try comparing movies from the same franchise or director!</p>
-        </div>
-    </div>
   <% end %>
 </div>
 
@@ -300,41 +301,22 @@ function shareMovieComparison() {
     });
 }
 
-// Sticky header shrink effect
+// Shrink the comparison header while it is pinned to the top of the window.
+// Registered once; the header is looked up on every scroll because HTMX inserts
+// and replaces it long after the page has loaded.
 if (typeof window._mcScrollHandlerInitialized === 'undefined') {
     window._mcScrollHandlerInitialized = true;
 
-    window.addEventListener('load', function() {
-        const header = document.querySelector('.movie-poster-header');
-        if (!header) return;
-
-        let isStuck = false;
-
-        function handleScroll() {
-            const scrolled = window.pageYOffset || document.documentElement.scrollTop;
-            const shouldBeStuck = scrolled > 50;
-
-            if (shouldBeStuck && !isStuck) {
-                header.classList.add('stuck');
-                isStuck = true;
-            } else if (!shouldBeStuck && isStuck) {
-                header.classList.remove('stuck');
-                isStuck = false;
-            }
-        }
-
-        let scrollTimeout;
-        function throttledScroll() {
-            if (!scrollTimeout) {
-                scrollTimeout = setTimeout(function() {
-                    handleScroll();
-                    scrollTimeout = null;
-                }, 10);
-            }
-        }
-
-        window.addEventListener('scroll', throttledScroll);
-        handleScroll();
-    });
+    let scrollFrame = null;
+    window.addEventListener('scroll', function() {
+        if (scrollFrame) return;
+        scrollFrame = requestAnimationFrame(function() {
+            scrollFrame = null;
+            const header = document.querySelector('.movie-poster-header');
+            if (!header) return;
+            const pinnedAt = parseFloat(getComputedStyle(header).top) || 0;
+            header.classList.toggle('stuck', header.getBoundingClientRect().top <= pinnedAt + 1);
+        });
+    }, { passive: true });
 }
 </script>

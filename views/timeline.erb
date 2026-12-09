@@ -1,45 +1,49 @@
+<% shared_total = @shared_movies_by_year.values.sum(&:length) %>
 <div class="timeline">
-    <!-- Actor Portrait Header -->
-    <div class="actor-portrait-header" style="display: flex !important; flex-direction: row !important; align-items: flex-start !important;">
-        <div class="actor-portrait-left" style="flex: 0 0 25% !important; display: flex !important; justify-content: center !important; align-items: flex-start !important;">
-            <%== erb :'partials/_actor_portrait', locals: { 
-                actor_name: @actor1_name, 
-                actor_profile: @actor1_profile 
+    <!-- Comparison header: both actors, what they share, and the view controls -->
+    <div class="actor-portrait-header">
+        <div class="actor-portrait-left">
+            <%== erb :'partials/_actor_portrait', locals: {
+                actor_name: @actor1_name,
+                actor_profile: @actor1_profile
             } %>
         </div>
-        <div class="actor-portrait-center" style="flex: 1 !important; display: flex !important; justify-content: center !important; align-items: center !important; gap: 12px !important;">
-            <!-- View Toggle Slider -->
-            <div class="toggle-slider-container">
-                <span class="toggle-slider-label toggle-slider-label--left">Shared</span>
-                <label class="toggle-slider">
-                    <input type="checkbox" id="movies-toggle" onchange="toggleView()">
-                    <span class="toggle-slider-track">
-                        <span class="toggle-slider-thumb"></span>
-                    </span>
-                </label>
-                <span class="toggle-slider-label toggle-slider-label--right">All</span>
+        <div class="actor-portrait-center">
+            <div class="connection-orb">
+                <div class="connection-orb__sphere<%= ' connection-orb__sphere--empty' if shared_total.zero? %>"><%= shared_total %></div>
+                <span class="connection-orb__label">shared movie<%= shared_total == 1 ? '' : 's' %></span>
             </div>
-            
-            <!-- Share Button -->
-            <button class="btn btn--primary share-button" onclick="shareTimeline()">
-                <span class="material-icons btn__icon">share</span>
-                <span class="btn__label">Share Timeline</span>
-            </button>
+            <div class="header-controls">
+                <!-- View Toggle Slider -->
+                <div class="toggle-slider-container">
+                    <span class="toggle-slider-label toggle-slider-label--left">Shared</span>
+                    <label class="toggle-slider">
+                        <input type="checkbox" id="movies-toggle" onchange="toggleView()" aria-label="Show full filmographies">
+                        <span class="toggle-slider-track">
+                            <span class="toggle-slider-thumb"></span>
+                        </span>
+                    </label>
+                    <span class="toggle-slider-label toggle-slider-label--right">All</span>
+                </div>
+
+                <!-- Share Button -->
+                <button class="btn btn--primary share-button" onclick="shareTimeline()">
+                    <span class="material-icons btn__icon">share</span>
+                    <span class="btn__label">Share Timeline</span>
+                </button>
+            </div>
         </div>
-        <div class="actor-portrait-right" style="flex: 0 0 25% !important; display: flex !important; justify-content: center !important; align-items: flex-start !important;">
-            <%== erb :'partials/_actor_portrait', locals: { 
-                actor_name: @actor2_name, 
-                actor_profile: @actor2_profile 
+        <div class="actor-portrait-right">
+            <%== erb :'partials/_actor_portrait', locals: {
+                actor_name: @actor2_name,
+                actor_profile: @actor2_profile
             } %>
         </div>
     </div>
-    
-    <!-- Timeline content wrapper -->
+
+    <!-- Vertical timeline: one spine, first actor on its left, second on its right -->
     <div class="timeline-content">
-        <!-- Mobile timeline lines -->
-        <div class="mobile-timeline-left"></div>
-        <div class="mobile-timeline-right"></div>
-    
+
     <% @years.each do |year| %>
         <% next unless @processed_movies[year] %>
         
@@ -99,7 +103,7 @@
                         </div>
                     <% else %>
                         <!-- Single movie on its own line -->
-                        <div class="movie-row single-movie-row individual-movie" style="display: none;">
+                        <div class="movie-row single-movie-row single-movie-row--<%= entry[:movie][:side] == :left ? 'left' : 'right' %> individual-movie" style="display: none;">
                             <% if entry[:movie][:side] == :left %>
                                 <div class="movie-left">
                                     <%== erb :'partials/_movie_card', locals: { 
@@ -213,48 +217,22 @@ function shareTimeline() {
     });
 }
 
-// Detect when header becomes sticky and add shrink effect
-// Only initialize once to avoid duplicate event listeners when HTMX replaces content
+// Shrink the comparison header while it is pinned to the top of the window.
+// Registered once; the header is looked up on every scroll because HTMX inserts
+// and replaces it long after the page has loaded.
 if (typeof window._timelineScrollHandlerInitialized === 'undefined') {
     window._timelineScrollHandlerInitialized = true;
-    
-    window.addEventListener('load', function() {
-        const header = document.querySelector('.actor-portrait-header');
-        if (!header) return;
-        
-        let isStuck = false;
-        
-        // Simple scroll handler - shrink after scrolling 50px
-        function handleScroll() {
-            const scrolled = window.pageYOffset || document.documentElement.scrollTop;
-            const shouldBeStuck = scrolled > 50;
-            
-            // Only modify classes if state actually changes
-            if (shouldBeStuck && !isStuck) {
-                header.classList.add('stuck');
-                isStuck = true;
-            } else if (!shouldBeStuck && isStuck) {
-                header.classList.remove('stuck');
-                isStuck = false;
-            }
-        }
-        
-        // Throttle scroll events for better performance
-        let scrollTimeout;
-        function throttledScroll() {
-            if (!scrollTimeout) {
-                scrollTimeout = setTimeout(function() {
-                    handleScroll();
-                    scrollTimeout = null;
-                }, 10); // Run at most every 10ms
-            }
-        }
-        
-        // Listen for scroll events
-        window.addEventListener('scroll', throttledScroll);
-        
-        // Check initial state
-        handleScroll();
-    });
+
+    let scrollFrame = null;
+    window.addEventListener('scroll', function() {
+        if (scrollFrame) return;
+        scrollFrame = requestAnimationFrame(function() {
+            scrollFrame = null;
+            const header = document.querySelector('.actor-portrait-header');
+            if (!header) return;
+            const pinnedAt = parseFloat(getComputedStyle(header).top) || 0;
+            header.classList.toggle('stuck', header.getBoundingClientRect().top <= pinnedAt + 1);
+        });
+    }, { passive: true });
 }
 </script>

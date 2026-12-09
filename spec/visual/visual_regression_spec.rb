@@ -14,11 +14,11 @@ RSpec.describe "Visual Regression", type: :feature, js: true do
   # This is a basic example using screenshots
 
   describe "Homepage Appearance" do
-    it "matches expected layout in light mode" do
+    it "shows the main page regions" do
       visit "/"
 
       # Take screenshot
-      page.save_screenshot("tmp/screenshots/homepage_light.png")
+      page.save_screenshot("tmp/screenshots/homepage.png")
 
       # In a real setup, you'd compare with a baseline image
       # expect(page).to match_screenshot("homepage_light")
@@ -29,10 +29,10 @@ RSpec.describe "Visual Regression", type: :feature, js: true do
       expect(page).to have_css("footer")
     end
 
-    it "matches expected layout in dark mode" do
+    it "declares the single dark theme" do
       visit "/"
 
-      # App is always in dark mode (cyberpunk theme)
+      # The app has a single, dark theme
       page.save_screenshot("tmp/screenshots/homepage_dark.png")
 
       # Verify dark mode is active

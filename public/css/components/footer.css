@@ -1,122 +1,24 @@
-/* Footer Component - Neon Cyberpunk System Footer */
+/* Footer: attribution */
 
 footer {
-    margin-top: var(--spacing-2xl);
-    padding: var(--spacing-lg) var(--spacing-md);
-    border-top: 1px solid var(--border-color);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--spacing-md);
-    font-family: var(--font-family-primary);
-    font-size: 0.6rem;
-    color: #7777aa;
-    letter-spacing: 1px;
+    margin-top: var(--space-7);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--glass-border);
+    text-align: center;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
 }
 
 footer p {
-    margin: 0;
-    font-family: var(--font-family-primary);
-    font-size: 0.6rem;
-    line-height: 1.6;
-    color: #7777aa;
-}
-
-footer p:last-child {
-    margin-bottom: 0;
+    margin-bottom: var(--space-2);
 }
 
 footer strong {
-    font-weight: 600;
-    color: var(--text-secondary);
+    font-weight: 400;
+    color: var(--text-muted);
 }
 
-/* Footer Links */
-footer a {
-    color: #44bbcc;
-    text-decoration: none;
-    font-weight: 500;
-    transition: all var(--transition-fast);
-}
-
-footer a:hover {
-    color: var(--cyan);
-    text-shadow: var(--glow-cyan);
-    text-decoration: none;
-}
-
-/* TMDB Attribution */
 .tmdb-attribution {
-    max-width: 600px;
-    margin: 0 auto;
-    padding-bottom: var(--spacing-md);
-    border-bottom: 1px solid var(--border-color);
-    text-align: center;
-}
-
-.tmdb-attribution p {
-    font-size: 0.6rem;
-    color: #7777aa;
-}
-
-.tmdb-attribution p:first-child {
-    font-size: var(--text-xs);
-    color: var(--text-secondary);
-}
-
-/* Creator Link */
-footer > p:last-of-type {
-    margin-top: var(--spacing-sm);
-}
-
-footer > p:last-of-type a {
-    font-family: var(--font-family-display);
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: #cc55aa;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-}
-
-footer > p:last-of-type a:hover {
-    color: var(--magenta);
-    text-shadow: var(--glow-magenta);
-}
-
-/* System Footer Elements */
-.footer-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.footer-left .blink-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--magenta);
-    box-shadow: 0 0 4px #ff00aa88;
-    animation: footerPulse 3s ease-in-out infinite;
-}
-
-@keyframes footerPulse {
-    0%, 100% { opacity: 1; box-shadow: 0 0 4px #ff00aa88; }
-    50% { opacity: 0.4; box-shadow: 0 0 2px #ff00aa44; }
-}
-
-/* Analytics Notice */
-footer small {
-    font-size: 0.55rem;
-    color: #7777aa;
-}
-
-/* Responsive Footer */
-@media (max-width: 768px) {
-    footer {
-        padding: var(--spacing-md);
-    }
-
-    .tmdb-attribution {
-        padding-bottom: var(--spacing-sm);
-    }
+    max-width: 640px;
+    margin: 0 auto var(--space-3);
 }

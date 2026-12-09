@@ -248,6 +248,23 @@ class CoStarApp < Sinatra::Base
 
   ASSET_VERSIONS = Concurrent::Map.new # path => [mtime, digest]
 
+  # Stylesheets in cascade order. The layout links each one with its own
+  # content version; a single file that @import-ed the rest would leave the
+  # imported files unversioned, and browsers would mix old and new styles.
+  STYLESHEETS = %w[
+    base/reset
+    base/variables
+    base/typography
+    components/header
+    components/search
+    components/controls
+    components/timeline
+    components/movies
+    components/movie-comparison
+    components/loading
+    components/footer
+  ].map { |name| "/css/#{name}.css" }.freeze
+
   # Short content digest of a public file, or nil if it does not exist. The
   # digest is recomputed only when the file's modification time changes.
   def self.asset_version(path)

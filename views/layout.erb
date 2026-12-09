@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,11 +7,16 @@
     <meta name="htmx-config" content='{"allowEval": false}'>
     <title>CoStar</title>
     
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
     <!-- Material Icons (icon font only, no MDC framework) -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
     
     <!-- Custom styles -->
-    <link rel="stylesheet" href="<%= asset_path("/css/main.css") %>">
+    <% CoStarApp::STYLESHEETS.each do |stylesheet| %>
+    <link rel="stylesheet" href="<%= asset_path(stylesheet) %>">
+    <% end %>
     
     <!-- Scripts -->
     <script src="<%= asset_path("/js/vendor/htmx.min.js") %>"></script>
@@ -46,15 +51,6 @@
     </script>
     <% end %>
     
-    <!-- Theme initialization (dark-only, but keep for compatibility) -->
-    <script>
-        (function() {
-            // Force dark theme for cyberpunk design
-            document.documentElement.setAttribute('data-theme', 'dark');
-            localStorage.setItem('theme', 'dark');
-        })();
-    </script>
-    
     <% if ENV['POSTHOG_API_KEY'] && ENV['RACK_ENV'] != 'development' %>
     <script>
         !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]);t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures getActiveMatchingSurveys getSurveys".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
@@ -76,31 +72,30 @@
     <% end %>
 </head>
 <body>
+    <!-- Aurora background (decorative) -->
+    <div class="aurora-container<%= ' aurora--movies' if request.path_info == '/movies' %>" aria-hidden="true">
+        <div class="aurora-blob aurora-blob--1"></div>
+        <div class="aurora-blob aurora-blob--2"></div>
+        <div class="aurora-blob aurora-blob--3"></div>
+        <div class="aurora-blob aurora-blob--4"></div>
+    </div>
+
     <div class="container">
-        <!-- System Status -->
-        <div class="system-status">
-            <div class="status-dot"></div>
-            <span>System Online</span>
-            <div class="status-line"></div>
-        </div>
-        
         <header>
-            <div class="header-content">
-                <div class="header-text">
-                    <h1><a href="/" class="header-link">CoStar</a></h1>
-                    <p><span>&gt;</span> link_scanner <span>//</span> find shared filmographies</p>
-                </div>
+            <div class="header-brand glass">
+                <h1><a href="/" class="header-link">Co<span>Star</span></a></h1>
             </div>
-            <nav class="mode-nav" role="tablist" aria-label="Comparison mode">
-                <a href="/" 
-                   class="mode-tab <%= request.path_info == '/' ? 'active' : '' %>" 
+            <p class="header-tagline">Find the movies two actors share, and the actors two movies share</p>
+            <nav class="mode-nav glass" role="tablist" aria-label="Comparison mode">
+                <a href="/"
+                   class="mode-tab <%= request.path_info == '/' ? 'active' : '' %>"
                    role="tab"
                    aria-selected="<%= request.path_info == '/' ? 'true' : 'false' %>">
                     <span class="material-icons">people</span>
                     <span class="mode-label">Actors</span>
                 </a>
-                <a href="/movies" 
-                   class="mode-tab <%= request.path_info == '/movies' ? 'active' : '' %>" 
+                <a href="/movies"
+                   class="mode-tab <%= request.path_info == '/movies' ? 'active' : '' %>"
                    role="tab"
                    aria-selected="<%= request.path_info == '/movies' ? 'true' : 'false' %>">
                     <span class="material-icons">movie</span>
@@ -108,7 +103,6 @@
                 </a>
             </nav>
         </header>
-        
         <%== yield %>
         
         <footer>

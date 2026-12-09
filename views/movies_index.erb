@@ -2,18 +2,13 @@
     <section class="intro-section">
         <div class="intro-content">
             <p class="intro-text">
-                <span style="color: var(--magenta); text-shadow: 0 0 3px #ff00aa44;">&gt;</span> Search for two movies and discover all the actors who appeared in both.
+                Search for two movies and discover all the actors who appeared in both.
             </p>
         </div>
     </section>
 
     <section class="search-section">
-        <div class="search-card">
-            <div class="panel-header">
-                Query Interface
-                <span class="header-line"></span>
-            </div>
-
+        <div class="search-card glass">
             <div class="search-form">
                 <div class="field-container" id="movie1-container">
                     <div class="search-input-field">
@@ -82,12 +77,15 @@
 
     <section class="results-section" id="results">
         <div class="results-card">
-            <div class="results-label">
-                Output Stream
-                <span class="header-line"></span>
-            </div>
             <div class="movie-results-container" id="movie-results">
-                <!-- Movie comparison results will be inserted here -->
+                <!-- Replaced by the loading state, then by the comparison -->
+                <div class="empty-state">
+                    <div class="empty-card glass">
+                        <span class="material-icons" aria-hidden="true">movie</span>
+                        <p class="empty-card__title">Compare movie casts</p>
+                        <p class="empty-card__desc">Pick two movies to see which actors appeared in both.</p>
+                    </div>
+                </div>
             </div>
         </div>
     </section>

@@ -1,168 +1,184 @@
-/* Typography - Neon Cyberpunk */
+/* Page foundation: body, aurora background, text defaults */
 
-/* Global Reset */
-*, *::before, *::after {
-    box-sizing: border-box;
-}
-
-/* Base Body Styling */
 body {
-    font-family: var(--font-family-primary);
-    font-weight: 400;
+    font-family: var(--font-family);
     font-size: var(--text-base);
     line-height: 1.6;
-    color: var(--text-primary);
-    background-color: var(--bg-void);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    color: var(--text-body);
+    background: var(--bg);
     min-height: 100vh;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
-/* Circuit Board Grid Background */
-body::before {
-    content: "";
+/* Aurora background: four blurred colour fields drifting behind the page */
+.aurora-container {
     position: fixed;
     inset: 0;
     z-index: 0;
+    overflow: hidden;
     pointer-events: none;
-    background:
-        linear-gradient(90deg, #1a1a3010 1px, transparent 1px),
-        linear-gradient(0deg, #1a1a3010 1px, transparent 1px),
-        linear-gradient(90deg, #1a1a3018 1px, transparent 1px),
-        linear-gradient(0deg, #1a1a3018 1px, transparent 1px),
-        radial-gradient(ellipse 600px 400px at 20% 30%, #1a0a2e33 0%, transparent 70%),
-        radial-gradient(ellipse 500px 500px at 80% 70%, #0a102e33 0%, transparent 70%);
-    background-size:
-        30px 30px,
-        30px 30px,
-        150px 150px,
-        150px 150px,
-        100% 100%,
-        100% 100%;
 }
 
-/* Scanline Overlay */
-body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 9998;
-    pointer-events: none;
-    background: repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 2px,
-        rgba(0, 0, 0, 0.03) 2px,
-        rgba(0, 0, 0, 0.03) 4px
-    );
+.aurora-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(120px);
+    mix-blend-mode: screen;
+    opacity: 0.4;
+    will-change: transform;
 }
 
-/* Container */
+.aurora-blob--1 {
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, var(--teal), transparent 70%);
+    top: -10%;
+    left: -5%;
+    animation: auroraFloat1 20s ease-in-out infinite;
+}
+
+.aurora-blob--2 {
+    width: 350px;
+    height: 350px;
+    background: radial-gradient(circle, var(--purple), transparent 70%);
+    top: 30%;
+    right: -8%;
+    animation: auroraFloat2 25s ease-in-out infinite;
+}
+
+.aurora-blob--3 {
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, var(--blue), transparent 70%);
+    bottom: -5%;
+    left: 30%;
+    animation: auroraFloat3 18s ease-in-out infinite;
+}
+
+.aurora-blob--4 {
+    width: 250px;
+    height: 250px;
+    background: radial-gradient(circle, var(--pink), transparent 70%);
+    top: 60%;
+    left: 10%;
+    animation: auroraFloat4 22s ease-in-out infinite;
+}
+
+/* The movies page shifts the aurora towards purple and pink */
+.aurora--movies .aurora-blob--1 { background: radial-gradient(circle, var(--purple), transparent 70%); }
+.aurora--movies .aurora-blob--2 { background: radial-gradient(circle, var(--pink), transparent 70%); }
+.aurora--movies .aurora-blob--3 { background: radial-gradient(circle, var(--violet), transparent 70%); }
+.aurora--movies .aurora-blob--4 { background: radial-gradient(circle, var(--blue), transparent 70%); }
+
+@keyframes auroraFloat1 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(80px, 60px) scale(1.1); }
+    50% { transform: translate(30px, 120px) scale(0.95); }
+    75% { transform: translate(100px, 40px) scale(1.05); }
+}
+
+@keyframes auroraFloat2 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(-70px, 80px) scale(1.08); }
+    50% { transform: translate(-120px, 30px) scale(0.9); }
+    75% { transform: translate(-40px, -50px) scale(1.12); }
+}
+
+@keyframes auroraFloat3 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(90px, -60px) scale(1.15); }
+    66% { transform: translate(-60px, -90px) scale(0.92); }
+}
+
+@keyframes auroraFloat4 {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    20% { transform: translate(60px, -40px) scale(1.1); }
+    40% { transform: translate(120px, 20px) scale(0.95); }
+    60% { transform: translate(80px, 80px) scale(1.05); }
+    80% { transform: translate(-20px, 50px) scale(1.08); }
+}
+
+/* Page container, above the aurora */
 .container {
-    max-width: var(--container-max-width);
-    margin: 0 auto;
-    padding: var(--spacing-lg);
     position: relative;
     z-index: 1;
+    max-width: var(--container-max-width);
+    margin: 0 auto;
+    padding: 0 var(--space-6) var(--space-7);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
 }
 
-/* Headings - Orbitron display font */
-h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-family-display);
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: 2px;
-    text-transform: uppercase;
+main {
+    flex: 1;
+}
+
+h1, h2, h3, h4 {
+    font-weight: 600;
+    line-height: 1.25;
     color: var(--text-primary);
 }
 
-h1 { font-size: var(--text-5xl); font-weight: 900; }
-h2 { font-size: var(--text-3xl); font-weight: 700; }
-h3 { font-size: var(--text-2xl); }
-h4 { font-size: var(--text-xl); }
-h5 { font-size: var(--text-lg); }
-h6 { font-size: var(--text-base); }
-
-/* Paragraphs */
-p {
-    margin-bottom: var(--spacing-md);
-    color: var(--text-secondary);
-}
-
-/* Links */
 a {
-    color: var(--cyan);
+    color: var(--teal);
     text-decoration: none;
-    transition: all var(--transition-fast);
-    font-weight: 500;
+    transition: color var(--transition-fast);
 }
 
 a:hover {
-    color: var(--magenta);
-    text-shadow: var(--glow-magenta);
-    text-decoration: none;
-}
-
-a:focus-visible {
-    outline: 1px solid var(--cyan);
-    outline-offset: 3px;
-    border-radius: var(--border-radius-xs);
-}
-
-/* Strong */
-strong {
-    font-weight: 700;
     color: var(--text-primary);
 }
 
-/* Small */
+strong {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
 small {
     font-size: var(--text-sm);
-    color: var(--text-tertiary);
+    color: var(--text-muted);
 }
 
-/* Selection */
 ::selection {
-    background: var(--magenta);
-    color: var(--bg-void);
+    background: rgba(124, 58, 237, 0.5);
+    color: var(--text-primary);
 }
 
-/* Scrollbar */
-::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 3px;
+    border-radius: 4px;
 }
 
-::-webkit-scrollbar-track {
-    background: var(--bg-void);
-}
-
-::-webkit-scrollbar-thumb {
-    background: var(--border-color);
-    border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-    background: var(--cyan-dim);
-}
-
-/* Firefox scrollbar */
 * {
     scrollbar-width: thin;
-    scrollbar-color: var(--border-color) var(--bg-void);
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }
 
-/* Focus Visible */
-:focus-visible {
-    outline: 1px solid var(--cyan);
-    outline-offset: 3px;
-    border-radius: var(--border-radius-xs);
+/* Glass surface shared by the larger panels */
+.glass {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
 }
 
-/* Responsive Typography */
 @media (max-width: 768px) {
-    h1 { font-size: var(--text-3xl); }
-    h2 { font-size: var(--text-2xl); }
-    h3 { font-size: var(--text-xl); }
+    .container {
+        padding: 0 var(--space-4) var(--space-6);
+    }
+}
+
+/* Missing posters and portraits fall back to a light placeholder drawing
+   (a data: URI); darken it so it sits on glass instead of glaring. */
+.movie-poster[src^="data:"],
+.movie-portrait-image[src^="data:"],
+.actor-portrait-image[src^="data:"],
+.mc-actor-image[src^="data:"] {
+    filter: invert(0.86) hue-rotate(180deg);
 }

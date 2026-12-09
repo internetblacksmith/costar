@@ -33,6 +33,7 @@ Deployments are run by hand from a development machine. There is no automatic de
 ```bash
 make setup-deploy   # once: check the tools Kamal and Doppler need
 make deploy         # test, build, push and deploy the current commit
+make deploy FORCE=1 # redeploy the commit that is already live
 ```
 
 `make deploy`:
@@ -60,7 +61,7 @@ make deploy-logs      # stream production logs
 make deploy-restart   # restart the app containers
 make deploy-rollback  # go back to the previous version
 make deploy-shell     # open a shell in the running container
-make deploy-env       # show the container's environment (secrets filtered)
+make deploy-env       # show the names of the container's environment variables
 ```
 
 ### 4. First deployment to a new server

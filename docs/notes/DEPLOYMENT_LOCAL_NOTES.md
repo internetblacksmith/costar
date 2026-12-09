@@ -14,6 +14,8 @@ even though the token is valid and `docker login --password-stdin` succeeds. Kam
 
 ## Workaround
 
+This workaround has not been verified against the current Kamal version. Kamal runs its own registry login during `kamal build push`, so if that login is the step that fails, the commands below fail at the same point; in that case deploy from a machine where Kamal's login succeeds.
+
 Log in yourself first, then run Kamal directly:
 
 ```bash

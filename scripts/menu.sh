@@ -41,7 +41,7 @@ show_menu() {
     echo "  23) Stop production containers                        [make deploy-stop]"
     echo "  24) Open shell in production container                [make deploy-shell]"
     echo "  25) Show deployment status                            [make deploy-status]"
-    echo "  26) Show production environment variables             [make deploy-env]"
+    echo "  26) Show production environment variable names        [make deploy-env]"
     echo "  27) Setup Kamal on new server                         [make deploy-setup]"
     echo ""
     echo "  0)  Exit"

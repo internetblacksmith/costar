@@ -2,7 +2,7 @@
 
 ## Overview
 
-CoStar is deployed by hand from a development machine with Kamal (`make deploy`). Every secret lives in Doppler and is read at deploy time by Kamal's Doppler adapter. Nothing is stored in GitHub, and no secret value is written to disk.
+CoStar is deployed by hand from a development machine with Kamal (`make deploy`). Every secret lives in Doppler and is read at deploy time by Kamal's Doppler adapter. Nothing is stored in GitHub, and no secret value is written to disk on the development machine. On the server, Kamal keeps the container's environment in a file that only the deploy user can read; each deployment rewrites it.
 
 ## Doppler
 
@@ -17,6 +17,8 @@ Project: `costar`, config: `prd`
 | `SENTRY_DSN`              | No       | Sentry error tracking                                                               |
 | `SENTRY_ENVIRONMENT`      | No       | Environment name reported to Sentry (for example `production`)                      |
 | `POSTHOG_API_KEY`         | No       | PostHog analytics                                                                   |
+
+Kamal fetches all seven names on every deployment, so each one must exist in the config. "Required" marks the ones the app cannot run without.
 
 ## How the secrets reach the server
 
@@ -54,8 +56,8 @@ The token in `KAMAL_REGISTRY_PASSWORD` is missing a scope or has expired. Create
 
 ### The app starts but a setting is missing
 
-A name must be in two places: in the Doppler `prd` config, and under `env.secret` in `config/deploy.yml` (and in the list `make kamal-secrets-setup` fetches). `make deploy-env` shows what the running container received.
+A name must be in two places: in the Doppler `prd` config, and under `env.secret` in `config/deploy.yml` (and in the list `make kamal-secrets-setup` fetches). `make deploy-env` lists the names the container received (never the values).
 
 ## Rotating a secret
 
-Update the value in Doppler, then run `make deploy`. The new value is picked up on the next deployment; nothing else stores a copy.
+Update the value in Doppler, then run `make deploy FORCE=1`. `FORCE=1` is needed because `make deploy` otherwise skips a commit that is already live. The deployment replaces the copy on the server.

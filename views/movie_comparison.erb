@@ -73,9 +73,19 @@
       </div>
   </div>
 
-  <% if @shared_actors && @shared_actors.any? %>
+  <% if shared_total.zero? %>
+    <div class="mc-no-shared">
+        <div class="mc-no-results">
+            <p>These movies don't share any actors in their main cast.</p>
+            <p class="mc-suggestion">Switch to "All" to see both casts, or try two movies from the same franchise or director.</p>
+        </div>
+    </div>
+  <% end %>
+
+  <% if @processed_actors && @processed_actors.any? %>
     <!-- One row per actor: role in the first movie | actor | role in the second movie,
-         in the same columns as the poster header. -->
+         in the same columns as the poster header. With nothing shared, every row is
+         hidden until "All" is switched on. -->
     <div class="mc-timeline-content">
         <div class="mc-actors-timeline">
             <% @processed_actors.each do |entry| %>
@@ -236,13 +246,6 @@
                     </div>
                 <% end %>
             <% end %>
-        </div>
-    </div>
-  <% else %>
-    <div class="mc-no-shared">
-        <div class="mc-no-results">
-            <p>These movies don't share any actors in their main cast.</p>
-            <p class="mc-suggestion">Try comparing movies from the same franchise or director!</p>
         </div>
     </div>
   <% end %>

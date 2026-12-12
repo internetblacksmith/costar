@@ -23,7 +23,7 @@ gem "erubi", "1.13.1" # ERB engine with HTML auto-escaping
 gem "json", "3.2.0" # JSON parsing
 gem "logger", "1.7.0" # Logging
 gem "net-http", "0.10.0" # HTTP client
-gem "puma", "8.1.4" # Web server
+gem "puma", "8.2.0" # Web server
 gem "rack", "3.2.9" # Web server framework
 gem "rack-attack", "6.8.0" # Rate limiting and security
 gem "rack-ssl", "1.4.1" # HTTPS enforcement

@@ -56,7 +56,7 @@ group :test do
   gem "selenium-webdriver", "4.54.0" # Selenium WebDriver for browser testing
   gem "simplecov", "1.3.2" # Code coverage analysis
   gem "vcr", "6.4.1" # Record and replay HTTP interactions
-  gem "webmock", "4.4.0" # HTTP request stubbing
+  gem "webmock", "5.1.0" # HTTP request stubbing
 end
 
 group :development, :test do

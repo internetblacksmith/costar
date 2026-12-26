@@ -54,9 +54,9 @@ group :test do
   gem "rack-test", "2.3.0" # Rack application testing
   gem "rspec", "3.13.2" # Testing framework
   gem "selenium-webdriver", "4.54.0" # Selenium WebDriver for browser testing
-  gem "simplecov", "1.3.2" # Code coverage analysis
+  gem "simplecov", "1.3.3" # Code coverage analysis
   gem "vcr", "6.4.1" # Record and replay HTTP interactions
-  gem "webmock", "4.4.0" # HTTP request stubbing
+  gem "webmock", "6.0.0" # HTTP request stubbing
 end
 
 group :development, :test do
